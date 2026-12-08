@@ -14,3 +14,15 @@ export function giornoLungo(iso: string): string {
     new Date(`${iso}T00:00:00Z`),
   );
 }
+
+const ELISA = { il: "l'", dal: "dall'", al: "all'", del: "dell'" } as const;
+
+/**
+ * La data con il suo articolo: «il 6 novembre», ma «l'8 novembre» e
+ * «l'11 novembre», perché davanti a vocale l'articolo si elide. Lo stesso
+ * per «dal/dall'», «al/all'», «del/dell'». La data arriva già scritta e
+ * comincia dal giorno, con o senza l'ora dopo.
+ */
+export function conArticolo(articolo: keyof typeof ELISA, data: string): string {
+  return /^(8|11)\s/.test(data) ? `${ELISA[articolo]}${data}` : `${articolo} ${data}`;
+}

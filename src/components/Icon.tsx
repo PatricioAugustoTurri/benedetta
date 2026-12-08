@@ -251,3 +251,15 @@ export function Qr({ className, size = 20 }: Props) {
     </svg>
   );
 }
+
+/** La stampante della distinta d'ordine: il foglio che entra, il corpo, il foglio che esce. */
+export function Stampante({ className, size = 20 }: Props) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M7.5 9V4.5h9V9" />
+      <path d="M7.5 16.5h-2a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-2" />
+      <path d="M7.5 13.5h9v6h-9z" />
+      <path d="M16.5 11.5h.01" />
+    </svg>
+  );
+}

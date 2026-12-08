@@ -31,7 +31,7 @@ export default async function AdminBar() {
     : [[], [], [], null];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md print:hidden">
       <div className="shell flex h-12 items-center justify-between gap-4">
         <div className="flex min-w-0 items-baseline gap-4">
           <AdminNav

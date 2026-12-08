@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { prezzo, variante } from "@/data/shop";
 import { site } from "@/data/site";
+import { Stampante } from "@/components/Icon";
 import Stelle from "@/components/Stelle";
 import { correoConfigurado } from "@/lib/correo";
 import { statoMigrazioneRecensioni } from "@/lib/migrazioni";
 import { richiediAccesso } from "@/lib/auth";
 import { bigliettiPerOrdine, type Codice } from "@/lib/codici";
-import { oggiInItalia } from "@/lib/oggi";
+import { conArticolo, oggiInItalia } from "@/lib/oggi";
 import { listOrdini, ultimoCorriere, type Ordine } from "@/lib/prodotti";
 import {
   linkRecensione,
@@ -341,7 +342,7 @@ function Voce({
   );
 
   return (
-    <li className={`border-b border-line py-6 ${spedito || rimborsato ? "text-ink-soft" : ""}`}>
+    <li id={`ord-${o.id}`} className={`scroll-mt-16 border-b border-line py-6 ${spedito || rimborsato ? "text-ink-soft" : ""}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className="flex items-center gap-2 text-[0.9375rem]">
           <span
@@ -355,6 +356,18 @@ function Voce({
         <p className="figures text-sm">
           <span className={rimborsato ? "line-through decoration-ink-faint" : ""}>{prezzo(o.totale)}</span>
           <span className="ml-3 text-xs text-ink-faint">{data(o.creato)}</span>
+          {/* Si apre in un'altra scheda e chiede subito la stampa: la lista resta dov'era. */}
+          <a
+            href={`/admin/ordini/${o.id}/stampa?subito`}
+            target="_blank"
+            rel="noopener"
+            className="group ml-4 inline-flex items-baseline gap-1 text-xs text-ink-soft transition-colors hover:text-accent"
+          >
+            <Stampante size={15} className="shrink-0 translate-y-[3px]" />
+            <span className="link-underline">
+              Stampa<span className="sr-only"> l&apos;ordine #{o.id} (si apre in un&apos;altra scheda)</span>
+            </span>
+          </a>
         </p>
       </div>
 
@@ -432,19 +445,19 @@ function Voce({
 
       {rimborsato ? (
         <p className="mt-4 text-xs text-ink-faint">
-          Rimborsato{o.rimborsato && ` il ${data(o.rimborsato)}`}
+          Rimborsato{o.rimborsato && ` ${conArticolo("il", data(o.rimborsato))}`}
           {ritiro
             ? o.spedito
-              ? ` · era stato ritirato il ${data(o.spedito)}`
+              ? ` · era stato ritirato ${conArticolo("il", data(o.spedito))}`
               : " · non era ancora stato ritirato"
             : o.spedito
-              ? ` · era partito il ${data(o.spedito)}${o.corriere ? ` con ${o.corriere}` : ""}`
+              ? ` · era partito ${conArticolo("il", data(o.spedito))}${o.corriere ? ` con ${o.corriere}` : ""}`
               : " · non era ancora partito"}
         </p>
       ) : spedito && ritiro ? (
         <>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-ink-faint">
-            <span>Ritirato in negozio{o.spedito && ` il ${data(o.spedito)}`}</span>
+            <span>Ritirato in negozio{o.spedito && ` ${conArticolo("il", data(o.spedito))}`}</span>
             <form action={rimettiDaSpedireAzione}>
               <input type="hidden" name="id" value={o.id} />
               <button type="submit" className="link-underline transition-colors hover:text-ink">
@@ -459,7 +472,7 @@ function Voce({
         <>
           {o.pronto && (
             <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-ink-faint">
-              <span>Pronto dal {data(o.pronto)}</span>
+              <span>Pronto {conArticolo("dal", data(o.pronto))}</span>
               {o.avvisato ? (
                 <span>· Cliente avvisato per mail</span>
               ) : (
@@ -481,7 +494,7 @@ function Voce({
         <>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-ink-faint">
             <span>
-              Spedito{o.spedito && ` il ${data(o.spedito)}`}
+              Spedito{o.spedito && ` ${conArticolo("il", data(o.spedito))}`}
               {o.corriere && ` con ${o.corriere}`}
               {o.tracking && (
                 <>
