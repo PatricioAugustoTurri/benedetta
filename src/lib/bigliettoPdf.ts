@@ -19,6 +19,8 @@
  * bordi dicono dove tagliare.
  */
 
+import { conArticolo } from "@/lib/oggi";
+
 export type DatiBiglietto = {
   codice: string;
   percentuale: number;
@@ -193,7 +195,7 @@ function disegnaBiglietto(
   }
 
   // Le condizioni, piccole.
-  const vale = [d.monouso && "Vale una volta sola", d.scade && `${d.monouso ? "fino" : "Vale fino"} al ${giorno(d.scade)}`]
+  const vale = [d.monouso && "Vale una volta sola", d.scade && `${d.monouso ? "fino" : "Vale fino"} ${conArticolo("al", giorno(d.scade))}`]
     .filter(Boolean)
     .join(", ");
   const condizioni = `Per ordini da ${euro(d.minimo)} in su. ${vale ? `${vale}. ` : ""}Non si somma agli sconti in corso e non vale sulla spedizione.`;

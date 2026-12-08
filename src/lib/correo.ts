@@ -4,7 +4,7 @@ import type { DatiContatto } from "@/lib/contacto";
 import { annuncioNovita } from "@/data/newsletter";
 import { prezzo, variante } from "@/data/shop";
 import type { Codice } from "@/lib/codici";
-import { giornoLungo, oggiInItalia } from "@/lib/oggi";
+import { conArticolo, giornoLungo, oggiInItalia } from "@/lib/oggi";
 import type { Ordine } from "@/lib/prodotti";
 import { indirizzoNegozio, nomePaese } from "@/lib/spedizione";
 
@@ -743,7 +743,7 @@ export async function avvisaSpedizione(
       : null;
   const condizioni = regalo
     ? `−${regalo.percentuale}% sulle stampe del tuo prossimo ordine${regalo.monouso ? ", una volta sola" : ""}${
-        regalo.scade ? `, fino al ${giornoLungo(regalo.scade)}` : ""
+        regalo.scade ? `, fino ${conArticolo("al", giornoLungo(regalo.scade))}` : ""
       }. Lo scrivi nel carrello, prima di pagare. Non si somma agli sconti in corso.`
     : "";
   const tracciamento = o.tracking

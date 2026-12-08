@@ -10,6 +10,7 @@ import { pingDb } from "@/lib/works";
 import NewsletterInvio, { type VoceDaAnnunciare } from "../components/NewsletterInvio";
 import Sezione from "../components/Sezione";
 import { cancellaIscrittoAzione } from "./actions";
+import { conArticolo } from "@/lib/oggi";
 
 export const metadata = { title: "Newsletter" };
 
@@ -185,7 +186,7 @@ export default async function NewsletterPage() {
                     <span className={i.nome ? "text-ink-faint" : undefined}>{i.email}</span>
                   </span>
                   <span className="figures shrink-0 text-xs text-ink-faint">
-                    dal {data(i.confermato ?? i.creato)}
+                    {conArticolo("dal", data(i.confermato ?? i.creato))}
                   </span>
                   <form action={cancellaIscrittoAzione}>
                     <input type="hidden" name="id" value={i.id} />

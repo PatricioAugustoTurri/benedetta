@@ -5,7 +5,7 @@ import type { VoceCarrello } from "@/components/carrello/store";
 import { site } from "@/data/site";
 import { applicaMinimo, chiaveVoce, prezzoScontato, scontoCodice } from "@/data/shop";
 import { cercaCodice, normalizzaCodice, type Ricerca } from "@/lib/codici";
-import { giornoLungo } from "@/lib/oggi";
+import { conArticolo, giornoLungo } from "@/lib/oggi";
 import { prodottiPerSlug } from "@/lib/prodotti";
 import { scontiInCorso } from "@/lib/sconti";
 import { apriPagamento, legaCheckout } from "@/lib/pagamento";
@@ -184,7 +184,7 @@ function motivo(r: Exclude<Ricerca, { stato: "valido" }>): string {
     case "usato":
       return `Il codice ${r.codice} è già stato usato: vale per un ordine solo.`;
     case "scaduto":
-      return `Il codice ${r.codice} è scaduto il ${giornoLungo(r.scade)}.`;
+      return `Il codice ${r.codice} è scaduto ${conArticolo("il", giornoLungo(r.scade))}.`;
     default:
       return `«${r.codice}» non è un codice valido. Controlla di averlo scritto bene.`;
   }

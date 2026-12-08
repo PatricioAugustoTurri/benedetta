@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { site } from "@/data/site";
 import { scaricaCartolina } from "@/lib/cartolinaRecensione";
 import { chiediRecensioneAzione, type EsitoRichiesta } from "../ordini/actions";
+import { conArticolo } from "@/lib/oggi";
 
 const SITO = new URL(site.url).host;
 const INSTAGRAM = (() => {
@@ -123,7 +124,7 @@ export default function RecensioneOrdine({
           {correoAttivo && (
             <form action={azione} className="flex items-baseline gap-2">
               <input type="hidden" name="id" value={id} />
-              {chiesta && <span>· chiesta per mail il {giorno(chiesta)}</span>}
+              {chiesta && <span>· chiesta per mail {conArticolo("il", giorno(chiesta))}</span>}
               <button
                 type="submit"
                 disabled={inCorso}

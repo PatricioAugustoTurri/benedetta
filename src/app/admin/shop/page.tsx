@@ -5,7 +5,7 @@ import { richiediAccesso } from "@/lib/auth";
 import { listCategorieAdmin, type CategoriaAdmin } from "@/lib/categorie";
 import { cloudinaryConfigurado } from "@/lib/cloudinary";
 import { contaBiglietti, listCodici, type Codice } from "@/lib/codici";
-import { giornoLungo, oggiInItalia } from "@/lib/oggi";
+import { conArticolo, giornoLungo, oggiInItalia } from "@/lib/oggi";
 import { listPorte, type Porta } from "@/lib/copertine";
 import { miniatura } from "@/lib/miniatura";
 import { listSconti, statoSconto, type Sconto } from "@/lib/sconti";
@@ -403,7 +403,7 @@ function RigaSconto({ sconto: sc }: { sconto: Sconto }) {
     stato === "in corso"
       ? "In corso"
       : stato === "programmato"
-        ? `Programmato · parte il ${giorno(sc.dal)}`
+        ? `Programmato · parte ${conArticolo("il", giorno(sc.dal))}`
         : stato === "finito"
           ? "Finito"
           : "Spento";
@@ -425,7 +425,7 @@ function RigaSconto({ sconto: sc }: { sconto: Sconto }) {
             </span>
           </span>
           <span className="figures mt-1 block text-xs text-ink-faint">
-            −{sc.percentuale}% · dal {giorno(sc.dal)} al {giorno(sc.al)} ·{" "}
+            −{sc.percentuale}% · {conArticolo("dal", giorno(sc.dal))} {conArticolo("al", giorno(sc.al))} ·{" "}
             {sc.stampe.length === 1 ? "1 stampa" : `${sc.stampe.length} stampe`}
           </span>
         </span>

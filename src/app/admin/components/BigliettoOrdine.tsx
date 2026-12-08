@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { giornoLungo } from "@/lib/oggi";
+import { conArticolo, giornoLungo } from "@/lib/oggi";
 import type { Codice } from "@/lib/codici";
 import ScaricaBiglietto from "./ScaricaBiglietto";
 import { correggiBigliettoAzione, creaBigliettoAzione, type EsitoBiglietto } from "../ordini/actions";
@@ -87,8 +87,8 @@ export default function BigliettoOrdine({
     b.monouso && "una volta sola",
     b.scade
       ? scaduto
-        ? `scaduto il ${giornoLungo(b.scade)}`
-        : `fino al ${giornoLungo(b.scade)}`
+        ? `scaduto ${conArticolo("il", giornoLungo(b.scade))}`
+        : `fino ${conArticolo("al", giornoLungo(b.scade))}`
       : spedito
         ? "senza scadenza"
         : ritiro

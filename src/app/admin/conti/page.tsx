@@ -17,7 +17,7 @@ import {
   type ContoMese,
   type Vendita,
 } from "@/lib/conti";
-import { oggiInItalia } from "@/lib/oggi";
+import { conArticolo, oggiInItalia } from "@/lib/oggi";
 import { pingDb } from "@/lib/works";
 import CancellaRiga from "../components/CancellaRiga";
 import Sezione from "../components/Sezione";
@@ -576,7 +576,7 @@ function Stato({
       {prima && <span className="block text-ink-soft">{prima}</span>}
       {fatto ? (
         <span className="figures block text-ink-faint">
-          {etichettaFatto} il {giornoBreve(fatto)}
+          {etichettaFatto} {conArticolo("il", giornoBreve(fatto))}
         </span>
       ) : (
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">

@@ -5,6 +5,7 @@ import { MINIMO_SCONTI, prezzo, prezzoMinimo, prezzoScontato, prodottoHref } fro
 import { site } from "@/data/site";
 import type { ScontoInCorso } from "@/lib/sconti";
 import { immagineFerma } from "@/lib/video";
+import { conArticolo } from "@/lib/oggi";
 
 const giorno = (iso: string) =>
   new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", timeZone: "UTC" }).format(
@@ -45,7 +46,7 @@ export default function ScontiShop({ sconti }: { sconti: ScontoInCorso[] }) {
               <p className="figures text-sm text-ink-soft">
                 <span className="font-medium text-accent">−{s.percentuale}%</span>
                 <span aria-hidden="true"> · </span>
-                fino al {giorno(s.al)}
+                fino {conArticolo("al", giorno(s.al))}
                 <span aria-hidden="true"> · </span>
                 sugli ordini da {prezzo(MINIMO_SCONTI)}
               </p>
