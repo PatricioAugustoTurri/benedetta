@@ -27,11 +27,11 @@ const POCHE = 3;
  * campo.
  *
  * Dopo l'aggiunta il pulsante resta lì —si può aggiungerne un'altra, o un
- * altro formato— e sotto compare la conferma con la strada per il carrello.
- * La conferma si annuncia da sola (`role="status"`), perché chi usa un
- * lettore di schermo non vede la borsa cambiare. Se quel formato è già al
- * tetto di copie, la riga lo dice invece di confermare un'aggiunta che non
- * c'è stata.
+ * altro formato— e la conferma è il carrello di passaggio che si apre dalla
+ * borsa (CarrelloCassetto): sotto il pulsante non si ripete. Se quel formato
+ * è già al tetto di copie il pannello non si apre, perché non è entrato
+ * niente, e allora lo dice la riga sotto il pulsante (`role="status"`, che
+ * si annuncia da sola), con la strada per il carrello.
  *
  * **Il colore, quando c'è, viene prima del formato** —la copertina del
  * calendario—. Non ha prezzo, quindi non è una riga di listino: è una fila di
@@ -252,13 +252,11 @@ export default function AggiungiAlCarrello({
           </button>
 
           <p role="status" className="mt-3 min-h-[1.25rem] text-xs text-ink-faint">
-            {aggiunto ? (
+            {aggiunto?.pieno ? (
               <>
-                {aggiunto.pieno
-                  ? disponibili !== undefined && disponibili <= MAX_QUANTITA
-                    ? `Nel carrello ci sono già tutte le copie che ci sono${disponibili > 1 ? `: ${disponibili}` : ""}.`
-                    : `Nel carrello ci sono già ${MAX_QUANTITA} copie, ${aggiunto.variante}: è il massimo.`
-                  : `Aggiunta al carrello, ${aggiunto.variante}.`}{" "}
+                {disponibili !== undefined && disponibili <= MAX_QUANTITA
+                  ? `Nel carrello ci sono già tutte le copie che ci sono${disponibili > 1 ? `: ${disponibili}` : ""}.`
+                  : `Nel carrello ci sono già ${MAX_QUANTITA} copie, ${aggiunto.variante}: è il massimo.`}{" "}
                 <Link
                   href="/carrello"
                   className="group inline-flex items-center gap-1 text-ink-soft transition-colors hover:text-ink"
