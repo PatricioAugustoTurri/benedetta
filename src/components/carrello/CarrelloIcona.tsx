@@ -12,7 +12,7 @@ const nessuno = () => () => {};
 /** Come si dice il carrello a chi non lo vede. */
 export function nomeCarrello(n: number): string {
   if (n === 0) return "Carrello, vuoto";
-  return `Carrello, ${n} ${n === 1 ? "stampa" : "stampe"}`;
+  return `Carrello, ${n} ${n === 1 ? "prodotto" : "prodotti"}`;
 }
 
 /**

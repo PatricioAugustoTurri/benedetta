@@ -134,7 +134,7 @@ export default function CarrelloCassetto({
             Carrello
             {n > 0 && (
               <span className="figures ml-2 text-sm font-normal text-ink-faint">
-                {n} {n === 1 ? "stampa" : "stampe"}
+                {n} {n === 1 ? "prodotto" : "prodotti"}
               </span>
             )}
           </h2>
