@@ -546,6 +546,10 @@ something. Anything that only navigates is a link. A public page has no button.
 - **Hint:** an optional faint-ink `{typography.caption}` line between label and
   control. A hint is never a placeholder: a placeholder disappears exactly when it is
   needed.
+- **Placeholder:** an example of a plausible answer in `{colors.ink-faint}` at 60%,
+  a step lighter than the label above it —a name,
+  an address, a sample message— never the label or the instruction, which stay above
+  the rule. The contact form carries one in every field (client, 2026-12-11).
 - **Multiline:** `field-sizing-content` so the box grows with the text instead of
   scrolling inside itself; `resize-y` stays enabled for browsers without it.
 

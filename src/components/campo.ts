@@ -12,8 +12,15 @@
   `aria-[invalid=true]:focus` pesa più di `focus` per specificità, non per
   ordine: un campo con errore e con il cursore dentro resta un campo con
   errore.
+
+  Il segnaposto è un esempio («Es. Giulia Rossi»), e sta un gradino sotto
+  l'etichetta: `ink-faint` al 60%, più chiaro del nome del campo che ha
+  sopra, perché si legga come un suggerimento e non come qualcosa di già
+  scritto (cliente, 2026-12-11). Il contrasto scende sotto il 4.5:1 di
+  proposito: quello che serve per compilare —etichetta e indicazione— resta
+  in inchiostro pieno di contrasto sopra il filetto.
 */
 export const LABEL = "label block text-ink-faint transition-colors";
 
 export const CONTROL =
-  "peer block w-full border-0 border-b border-line bg-transparent py-2.5 text-base text-ink transition-colors placeholder:text-ink-faint focus:border-ink aria-[invalid=true]:border-accent aria-[invalid=true]:focus:border-accent";
+  "peer block w-full border-0 border-b border-line bg-transparent py-2.5 text-base text-ink transition-colors placeholder:text-ink-faint/60 focus:border-ink aria-[invalid=true]:border-accent aria-[invalid=true]:focus:border-accent";

@@ -179,9 +179,13 @@ export default function ContactForm({
         sito: escono senza stile, nella lingua del browser e non in quella
         della pagina. La validazione è quella qui sopra, con gli stessi
         messaggi e la stessa voce.
+
+        Senza filetto in cima: sopra il primo campo, una riga vuota si legge
+        come un campo senza nome, e «Nome» sembra l'etichetta di quella
+        invece che della sua.
       */
       noValidate
-      className="mt-10 border-t border-line pt-8"
+      className="mt-10"
     >
       {opera && <input type="hidden" name="opera" value={opera} />}
 
@@ -197,11 +201,17 @@ export default function ContactForm({
         <input id={`${id}-sito`} name="sito" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <div className="space-y-8">
+      {/*
+        Fra un campo e l'altro c'è più aria che dentro un campo: l'etichetta
+        deve stare chiaramente con il filetto che ha sotto, non a metà
+        strada fra quello e il filetto del campo prima.
+      */}
+      <div className="space-y-12">
         <Campo
           id={`${id}-nome`}
           name="nome"
           label="Nome"
+          placeholder="Es. Giulia Rossi"
           error={errors.nome}
           onInput={() => revalidate("nome")}
         />
@@ -210,6 +220,7 @@ export default function ContactForm({
           name="email"
           type="email"
           label="Email"
+          placeholder="Es. giulia@esempio.it"
           autoComplete="email"
           error={errors.email}
           onInput={() => revalidate("email")}
@@ -229,6 +240,8 @@ export default function ContactForm({
           id={`${id}-oggetto`}
           name="oggetto"
           label="Oggetto"
+          facoltativo
+          placeholder="Es. Un ritratto per un anniversario"
           hint="Il titolo dell'opera, o di cosa vuoi parlare."
           defaultValue={asuntoInicial}
           error={errors.oggetto}
@@ -238,7 +251,8 @@ export default function ContactForm({
           id={`${id}-messaggio`}
           name="messaggio"
           label="Messaggio"
-          hint="Di cosa si tratta il progetto, per quando ti serve e in che formato."
+          placeholder="Es. Vorrei un ritratto di famiglia da regalare a mia madre per i suoi 60 anni, entro fine marzo. Formato A4, da incorniciare."
+          hint="Raccontami il progetto: di cosa si tratta, per quando ti serve e in che formato."
           multiline
           error={errors.messaggio}
           onInput={() => revalidate("messaggio")}
@@ -259,7 +273,7 @@ export default function ContactForm({
           className={`${AZIONE} aria-disabled:cursor-wait aria-disabled:opacity-60`}
         >
           <Mail size={18} className="shrink-0" />
-          {pending ? "Invio in corso…" : "Invia"}
+          {pending ? "Invio in corso…" : "Invia il messaggio"}
         </button>
         <p className="mt-3 text-xs leading-relaxed text-ink-faint">
           Ti arriverà una mail di conferma all&apos;indirizzo che hai scritto. Uso i tuoi dati
@@ -324,6 +338,8 @@ function Campo({
   name,
   label,
   hint,
+  facoltativo = false,
+  placeholder,
   error,
   type = "text",
   multiline = false,
@@ -335,6 +351,15 @@ function Campo({
   name: Field;
   label: string;
   hint?: string;
+  /** Gli altri campi sono obbligatori: si segna solo l'eccezione. */
+  facoltativo?: boolean;
+  /*
+    Un esempio di cosa si scrive, non l'etichetta né l'istruzione: quelle
+    restano sopra, perché il segnaposto sparisce appena si scrive. Lo ha
+    chiesto la cliente (2026-12-11): con il campo vuoto non si capiva cosa
+    metterci. In inchiostro pallido, che lo distingue da un valore scritto.
+  */
+  placeholder?: string;
   error?: string;
   type?: string;
   multiline?: boolean;
@@ -357,6 +382,7 @@ function Campo({
     name,
     autoComplete,
     defaultValue,
+    placeholder,
     // Lo stesso tetto che controlla il server: così il browser non lascia
     // scrivere quello che poi verrebbe rifiutato.
     maxLength: MAX[name],
@@ -384,6 +410,9 @@ function Campo({
           className={`${LABEL} group-has-[:focus]/campo:text-ink group-data-[error=true]/campo:text-accent`}
         >
           {label}
+          {facoltativo && (
+            <span className="ml-2 normal-case tracking-normal text-ink-faint">(facoltativo)</span>
+          )}
         </label>
 
         {hint && (
@@ -398,11 +427,15 @@ function Campo({
             invece di aprire una barra di scorrimento dentro un riquadro di
             cinque righe. Dove non è ancora supportato restano le cinque righe
             e la maniglia manuale, che per questo resta attiva.
+
+            `field-sizing-content` però ignora `rows`, e da vuota la riduceva a
+            una riga sola, uguale a Nome: non si capiva che lì va un testo
+            lungo. L'altezza minima le ridà quattro righe da vuota.
           */
           <textarea
             {...shared}
             rows={5}
-            className={`${CONTROL} mt-2 field-sizing-content resize-y`}
+            className={`${CONTROL} mt-2 min-h-[7.5rem] field-sizing-content resize-y`}
           />
         ) : (
           <input {...shared} type={type} className={`${CONTROL} mt-2`} />
