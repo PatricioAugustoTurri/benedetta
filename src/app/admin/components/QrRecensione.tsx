@@ -6,7 +6,12 @@ import { Close, Qr } from "@/components/Icon";
 import { site } from "@/data/site";
 import { scaricaCartoline } from "@/lib/cartolinaRecensione";
 import type { ContoInviti } from "@/lib/recensioni";
-import { creaInvitiAzione, creaInvitiServizioAzione, invitoUsatoAzione } from "../shop/actions";
+import {
+  creaInvitiAzione,
+  creaInvitiCategoriaAzione,
+  creaInvitiServizioAzione,
+  invitoUsatoAzione,
+} from "../shop/actions";
 
 const SITO = new URL(site.url).host;
 const INSTAGRAM = (() => {
@@ -27,6 +32,7 @@ type Codice =
 
 type Prodotto = { id: number; title: string; slug: string };
 type Servizio = { slug: string; title: string };
+type Categoria = { slug: string; title: string };
 
 /**
  * Il QR per chi ha comprato fuori dal sito —al mercato, in negozio— e vuole
@@ -51,22 +57,29 @@ type Servizio = { slug: string; title: string };
  * Serve anche ai due servizi (cliente, 2026-11-27): lo stesso QR, dato a chi
  * ha ricevuto un ritratto o un'illustrazione, porta alla sua testimonianza
  * invece che a una recensione. Cambiano solo le parole e dove esce.
+ *
+ * E alle stampe, come categoria (cliente, 2026-12-13): chi ne compra tre al
+ * banco riceve un QR solo, e la recensione esce nella pagina di ognuna.
+ * Le stampe non hanno più un QR per una.
  */
 export default function QrRecensione({
   prodotto,
   servizio,
+  categoria,
   aspetto,
   conto: contoIniziale = null,
 }: (
-  | { prodotto: Prodotto; servizio?: never }
-  | { servizio: Servizio; prodotto?: never }
+  | { prodotto: Prodotto; servizio?: never; categoria?: never }
+  | { servizio: Servizio; prodotto?: never; categoria?: never }
+  | { categoria: Categoria; prodotto?: never; servizio?: never }
 ) & {
   aspetto: "icona" | "scheda";
   conto?: ContoInviti | null;
 }) {
-  const p = (prodotto ?? servizio)!;
+  const p = (prodotto ?? servizio ?? categoria)!;
   const idProdotto = prodotto?.id;
   const slugServizio = servizio?.slug;
+  const slugCategoria = categoria?.slug;
   const dialog = useRef<HTMLDialogElement>(null);
   const tasto = useRef<HTMLButtonElement>(null);
   const [aperto, setAperto] = useState(false);
@@ -78,8 +91,12 @@ export default function QrRecensione({
 
   const crea = useCallback(
     (quanti: number) =>
-      idProdotto != null ? creaInvitiAzione(idProdotto, quanti) : creaInvitiServizioAzione(slugServizio!, quanti),
-    [idProdotto, slugServizio],
+      idProdotto != null
+        ? creaInvitiAzione(idProdotto, quanti)
+        : slugCategoria != null
+          ? creaInvitiCategoriaAzione(slugCategoria, quanti)
+          : creaInvitiServizioAzione(slugServizio!, quanti),
+    [idProdotto, slugServizio, slugCategoria],
   );
 
   const nuovo = useCallback(async () => {
@@ -222,7 +239,9 @@ export default function QrRecensione({
                   <span className="max-w-[24ch] text-sm leading-relaxed text-ink-soft">
                     {servizio
                       ? "Le sue parole sono già nella pagina del servizio. Questo QR ha fatto il suo lavoro."
-                      : "La recensione è già nella pagina del prodotto. Questo QR ha fatto il suo lavoro."}
+                      : categoria
+                        ? "La recensione è già nella pagina di ogni stampa. Questo QR ha fatto il suo lavoro."
+                        : "La recensione è già nella pagina del prodotto. Questo QR ha fatto il suo lavoro."}
                   </span>
                   <button
                     type="button"
@@ -307,7 +326,9 @@ export default function QrRecensione({
       <p className="mt-4 text-sm leading-relaxed text-ink-soft">
         {servizio
           ? "Per chi ti ha commissionato un lavoro: un QR da fargli inquadrare alla consegna, da mettere nel pacco o da mandare come link. Le sue parole escono nella pagina del servizio, fra le testimonianze. Ognuno vale una volta."
-          : "Per chi l’ha comprato fuori dal sito, al mercato o in negozio: un QR da fargli inquadrare. Ognuno vale per una recensione."}
+          : categoria
+            ? "Per chi ha comprato stampe fuori dal sito, al mercato o in negozio: un QR solo, anche se ne ha prese tante. La recensione, con una foto se vuole, esce nella pagina di ogni stampa. Ognuno vale per una recensione."
+            : "Per chi l’ha comprato fuori dal sito, al mercato o in negozio: un QR da fargli inquadrare. Ognuno vale per una recensione."}
       </p>
       <button
         ref={tasto}

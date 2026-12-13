@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { esServizio, type Colore, type Formato } from "@/data/shop";
 import { site } from "@/data/site";
 import { requireSession } from "@/lib/auth";
+import { borrarDeCloudinary } from "@/lib/cloudinary";
 import {
   aggiornaCategoria,
   cancellaCategoria,
@@ -18,6 +19,7 @@ import { listLibreria, setCopertina } from "@/lib/copertine";
 import {
   aggiungiTestimonianza,
   cancellaTestimonianza,
+  togliFotoTestimonianza,
   contaInvitiServizio,
   creaInvitiServizio,
   invitoServizioUsato,
@@ -35,7 +37,15 @@ import {
   riordinaProdotti,
   updateProdotto,
 } from "@/lib/prodotti";
-import { contaInviti, creaInviti, invitoUsato, linkRecensione, MAX_INVITI, type ContoInviti } from "@/lib/recensioni";
+import {
+  contaInviti,
+  creaInviti,
+  invitoUsato,
+  linkRecensione,
+  MAX_INVITI,
+  siRecensisceInsieme,
+  type ContoInviti,
+} from "@/lib/recensioni";
 import { getServizio, updateServizio } from "@/lib/servizi";
 import { esVideo } from "@/lib/video";
 import type { WorkImage } from "@/lib/works";
@@ -366,7 +376,20 @@ export async function cancellaTestimonianzaAzione(formData: FormData): Promise<v
   const id = Number(formData.get("id"));
   const servizio = String(formData.get("servizio") ?? "");
   if (!Number.isInteger(id)) return;
-  await cancellaTestimonianza(id);
+  const foto = await cancellaTestimonianza(id);
+  if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
+  revalidatePath(`/admin/shop/servizi/${servizio}`);
+  revalidatePath(`/shop/${servizio}`);
+}
+
+/** Toglie solo la foto di una testimonianza: le parole restano. */
+export async function togliFotoTestimonianzaAzione(formData: FormData): Promise<void> {
+  await requireSession();
+  const id = Number(formData.get("id"));
+  const servizio = String(formData.get("servizio") ?? "");
+  if (!Number.isInteger(id)) return;
+  const foto = await togliFotoTestimonianza(id);
+  if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath(`/admin/shop/servizi/${servizio}`);
   revalidatePath(`/shop/${servizio}`);
 }
@@ -713,10 +736,31 @@ export async function creaInvitiAzione(id: number, quanti: number): Promise<Esit
     if (!prodotto.pubblicato) {
       return { error: "Prima pubblicalo: la recensione esce nella sua pagina, e una bozza non ce l’ha." };
     }
-    const chiavi = await creaInviti(id, quanti);
-    return { links: chiavi.map((c) => linkRecensione(site.url, c)), conto: await contaInviti(id) };
+    // Una stampa non ha un QR suo: quello delle stampe vale per tutte.
+    const per = siRecensisceInsieme(prodotto.categoria) ? { categoria: prodotto.categoria } : { prodotto: id };
+    const chiavi = await creaInviti(per, quanti);
+    return { links: chiavi.map((c) => linkRecensione(site.url, c)), conto: await contaInviti(per) };
   } catch (e) {
     console.error("Inviti: non creati.", e);
+    return { error: "Il QR non è venuto: il database non ha risposto. Riprova." };
+  }
+}
+
+/**
+ * Gli inviti di una categoria che si recensisce tutta insieme —le stampe—:
+ * un QR solo per chi ne ha prese tante (cliente, 2026-12-13).
+ */
+export async function creaInvitiCategoriaAzione(slug: string, quanti: number): Promise<EsitoInviti> {
+  await requireSession();
+  if (!siRecensisceInsieme(slug)) return { error: "Questa categoria non ha un QR suo." };
+  if (!Number.isInteger(quanti) || quanti < 1 || quanti > MAX_INVITI) {
+    return { error: "Non ho capito quanti QR fare." };
+  }
+  try {
+    const chiavi = await creaInviti({ categoria: slug }, quanti);
+    return { links: chiavi.map((c) => linkRecensione(site.url, c)), conto: await contaInviti({ categoria: slug }) };
+  } catch (e) {
+    console.error("Inviti della categoria: non creati.", e);
     return { error: "Il QR non è venuto: il database non ha risposto. Riprova." };
   }
 }

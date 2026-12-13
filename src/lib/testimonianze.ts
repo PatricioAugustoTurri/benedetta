@@ -1,5 +1,6 @@
 import type { ServizioSlug } from "@/data/shop";
 import { query } from "@/lib/db";
+import { leggiFoto, type Foto } from "@/lib/foto";
 
 /**
  * Le parole di chi ha commissionato un ritratto o un'illustrazione, nella
@@ -9,7 +10,8 @@ import { query } from "@/lib/db";
  *   senza stelle, perché nessuno le ha date;
  * - le scrive chi ha commissionato, dal QR che lei gli dà alla consegna
  *   (cliente, 2026-11-27, migrazione 024): stelle, testo, nome e, se vuole,
- *   una riga di dettaglio.
+ *   una riga di dettaglio e una foto —il ritratto appeso, incorniciato—
+ *   (2026-12-13, migrazione 025).
  *
  * Il sito non ne inventa e non ne mostra se non ce ne sono. Lei le può
  * cancellare, non riscrivere.
@@ -24,6 +26,7 @@ export type Testimonianza = {
   voto: number | null;
   /** Arrivata dal QR, non copiata a mano. */
   dalQr: boolean;
+  foto: Foto | null;
 };
 
 export const MAX_TESTIMONIANZA = { testo: 800, autore: 60, dettaglio: 80 } as const;
@@ -37,15 +40,18 @@ function hydrate(r: Record<string, unknown>): Testimonianza {
     dettaglio: r.dettaglio ? String(r.dettaglio) : null,
     voto: r.voto == null ? null : Number(r.voto),
     dalQr: r.invito != null,
+    foto: leggiFoto(r.foto),
   };
 }
 
 /*
-  Prima della 024 le colonne `voto` e `invito` non ci sono: la lettura
-  ripiega sulle colonne di sempre, così la pagina del servizio non perde le
-  testimonianze nei minuti fra il deploy e la migrazione.
+  Prima della 024 le colonne `voto` e `invito` non ci sono, e prima della
+  025 la `foto`: la lettura ripiega sulle colonne che ci sono, così la
+  pagina del servizio non perde le testimonianze nei minuti fra il deploy e
+  la migrazione.
 */
-const COLONNE = `id, servizio, testo, autore, dettaglio, voto, invito`;
+const COLONNE = `id, servizio, testo, autore, dettaglio, voto, invito, foto`;
+const COLONNE_024 = `id, servizio, testo, autore, dettaglio, voto, invito`;
 const COLONNE_VECCHIE = `id, servizio, testo, autore, dettaglio`;
 
 /** Le testimonianze di un servizio, dalla più recente. Senza tabella (prima della 008), nessuna. */
@@ -56,13 +62,14 @@ export async function listTestimonianze(servizio: ServizioSlug): Promise<Testimo
       [servizio],
     );
   const rows = await leggi(COLONNE)
+    .catch(() => leggi(COLONNE_024))
     .catch(() => leggi(COLONNE_VECCHIE))
     .catch(() => []);
   return rows.map(hydrate);
 }
 
 export async function aggiungiTestimonianza(
-  t: Omit<Testimonianza, "id" | "voto" | "dalQr">,
+  t: Omit<Testimonianza, "id" | "voto" | "dalQr" | "foto">,
 ): Promise<void> {
   await query(
     `INSERT INTO testimonianze (servizio, testo, autore, dettaglio) VALUES ($1, $2, $3, $4)`,
@@ -70,8 +77,21 @@ export async function aggiungiTestimonianza(
   );
 }
 
-export async function cancellaTestimonianza(id: number): Promise<void> {
-  await query(`DELETE FROM testimonianze WHERE id = $1`, [id]);
+/** Cancella una testimonianza e restituisce la sua foto, da togliere anche da Cloudinary. */
+export async function cancellaTestimonianza(id: number): Promise<Foto | null> {
+  const rows = await query<{ foto: unknown }>(`DELETE FROM testimonianze WHERE id = $1 RETURNING foto`, [id]);
+  return leggiFoto(rows[0]?.foto);
+}
+
+/** Toglie solo la foto: le parole restano. Restituisce la foto tolta. */
+export async function togliFotoTestimonianza(id: number): Promise<Foto | null> {
+  const rows = await query<{ foto: unknown }>(
+    `UPDATE testimonianze t SET foto = NULL
+       FROM (SELECT id, foto FROM testimonianze WHERE id = $1 FOR UPDATE) prima
+      WHERE t.id = prima.id RETURNING prima.foto`,
+    [id],
+  );
+  return leggiFoto(rows[0]?.foto);
 }
 
 /* ------------------------------------------------------------ gli inviti */
@@ -121,7 +141,7 @@ export async function invitoServizioPerChiave(chiave: string): Promise<InvitoSer
   if (!chiaveValida(chiave)) return null;
   const rows = await query<Record<string, unknown>>(
     `SELECT i.id, i.servizio, i.usato_at,
-            t.id AS t_id, t.testo, t.autore, t.dettaglio, t.voto
+            t.id AS t_id, t.testo, t.autore, t.dettaglio, t.voto, t.foto
        FROM inviti_testimonianza i
        LEFT JOIN testimonianze t ON t.invito = i.id
       WHERE i.chiave = $1`,
@@ -138,7 +158,16 @@ export async function invitoServizioPerChiave(chiave: string): Promise<InvitoSer
     testimonianza:
       r.t_id == null
         ? null
-        : hydrate({ id: r.t_id, servizio, testo: r.testo, autore: r.autore, dettaglio: r.dettaglio, voto: r.voto, invito: id }),
+        : hydrate({
+            id: r.t_id,
+            servizio,
+            testo: r.testo,
+            autore: r.autore,
+            dettaglio: r.dettaglio,
+            voto: r.voto,
+            invito: id,
+            foto: r.foto,
+          }),
   };
 }
 
@@ -152,7 +181,13 @@ export async function invitoServizioUsato(chiave: string): Promise<boolean | nul
   return rows[0]?.usato ?? null;
 }
 
-export type VoceTestimonianza = { voto: number; testo: string; autore: string; dettaglio: string | null };
+export type VoceTestimonianza = {
+  voto: number;
+  testo: string;
+  autore: string;
+  dettaglio: string | null;
+  foto: Foto | null;
+};
 
 /**
  * Scrive la testimonianza di un invito. Come per le recensioni dei
@@ -171,11 +206,11 @@ export async function scriviTestimonianza(
         WHERE chiave = $1 AND usato_at IS NULL
        RETURNING id, servizio
      )
-     INSERT INTO testimonianze (servizio, testo, autore, dettaglio, voto, invito)
-     SELECT presa.servizio, $2::text, $3::text, $4::text, $5::smallint, presa.id FROM presa
+     INSERT INTO testimonianze (servizio, testo, autore, dettaglio, voto, invito, foto)
+     SELECT presa.servizio, $2::text, $3::text, $4::text, $5::smallint, presa.id, $6::jsonb FROM presa
      ON CONFLICT (invito) DO NOTHING
      RETURNING servizio`,
-    [chiave, v.testo, v.autore, v.dettaglio, v.voto],
+    [chiave, v.testo, v.autore, v.dettaglio, v.voto, v.foto ? JSON.stringify(v.foto) : null],
   );
   if (rows.length > 0) return { ok: true, servizio: rows[0].servizio as ServizioSlug };
   // Niente scritto: o la chiave non è di nessun invito, o è già stata usata.

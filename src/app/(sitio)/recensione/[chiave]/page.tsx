@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "@/components/Immagine";
 import Stelle from "@/components/Stelle";
-import { prodottoHref, type ServizioSlug } from "@/data/shop";
+import type { ServizioSlug } from "@/data/shop";
 import { MAX_RECENSIONE, nomeProprio, ordinePerChiave } from "@/lib/recensioni";
 import { getServizio } from "@/lib/servizi";
 import { invitoServizioPerChiave, MAX_TESTIMONIANZA } from "@/lib/testimonianze";
 import { immagineFerma } from "@/lib/video";
+import FotoRecensione from "@/components/FotoRecensione";
 import ModuloRecensioni from "../components/ModuloRecensioni";
 import InCima from "../components/InCima";
 import ModuloTestimonianza from "../components/ModuloTestimonianza";
@@ -73,7 +74,7 @@ export default async function RecensionePage({ params }: Params) {
     vede subito dopo aver inviato: l'azione rifà questa pagina.
   */
   if (ordine.usata) {
-    const fatte = ordine.prodotti.filter((p) => p.recensione);
+    const { fatte } = ordine;
     const nome = nomeProprio(ordine.nome);
     return (
       <section className="shell pt-12 pb-8 md:pt-20">
@@ -93,18 +94,27 @@ export default async function RecensionePage({ params }: Params) {
         {fatte.length > 0 && (
           <div className="mt-14 max-w-3xl border-t border-line pt-10">
             <h2 className="label">{fatte.length > 1 ? "Le tue recensioni" : "La tua recensione"}</h2>
-            <ul className="mt-6 space-y-8">
-              {fatte.map(({ prodotto: p, recensione: r }) => (
-                <li key={p.id}>
-                  <Link href={prodottoHref(p)} className="display-title link-underline font-display">
-                    {p.title}
-                  </Link>
-                  <div className="mt-2 text-sm">
-                    <Stelle voto={r!.voto} />
-                  </div>
-                  <p className="prose-measure mt-2 text-ink-soft">{r!.testo}</p>
-                </li>
-              ))}
+            <ul className="mt-6 space-y-10">
+              {fatte.map((r) => {
+                const titolo = r.di?.title ?? "Le stampe";
+                const href = r.di ? r.di.href : r.categoria ? `/shop/${r.categoria}` : null;
+                return (
+                  <li key={r.id}>
+                    {href ? (
+                      <Link href={href} className="display-title link-underline font-display">
+                        {titolo}
+                      </Link>
+                    ) : (
+                      <p className="display-title font-display">{titolo}</p>
+                    )}
+                    <div className="mt-2 text-sm">
+                      <Stelle voto={r.voto} />
+                    </div>
+                    <p className="prose-measure mt-2 text-ink-soft">{r.testo}</p>
+                    {r.foto && <FotoRecensione foto={r.foto} autore={r.autore} className="mt-5" />}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -112,7 +122,7 @@ export default async function RecensionePage({ params }: Params) {
     );
   }
 
-  if (ordine.prodotti.length === 0) {
+  if (ordine.voci.length === 0) {
     return (
       <Messaggio titolo="Non c’è niente da recensire.">
         {ordine.dalVivo ? "Questo prodotto non è più nello Shop." : "I prodotti di quest’ordine non sono più nello Shop."}
@@ -120,7 +130,8 @@ export default async function RecensionePage({ params }: Params) {
     );
   }
 
-  const piu = ordine.prodotti.length > 1;
+  const piu = ordine.voci.length > 1;
+  const soloStampe = !piu && Boolean(ordine.voci[0]?.chiave.startsWith("c-"));
 
   return (
     <section className="shell pt-12 pb-8 md:pt-20">
@@ -129,11 +140,13 @@ export default async function RecensionePage({ params }: Params) {
         {`${saluto(ordine.nome)} com’è andata?`}
       </h1>
       <p className="prose-measure mt-6 text-lg leading-relaxed text-ink-soft">
- {ordine.dalVivo
-          ? "Lascia le stelle e due righe su quello che hai preso: escono nella pagina dello Shop, con il tuo nome. Non serve nessun account, e il QR vale per un invio solo."
-          : piu
-          ? "Lascia le stelle e due righe ai prodotti del tuo ordine: escono nella pagina dello Shop, con il tuo nome. Non serve nessun account. Puoi saltare quello che non vuoi recensire, ma il link vale per un invio solo: quello che lasci vuoto non si potrà aggiungere dopo."
-          : "Lascia le stelle e due righe su quello che hai comprato: escono nella pagina dello Shop, con il tuo nome. Non serve nessun account, e il link vale per un invio solo."}
+        {soloStampe
+          ? `Lascia le stelle e due righe sulle stampe che hai preso, e se vuoi una foto di dove le hai appese: escono nella pagina di ogni stampa, con il tuo nome. Non serve nessun account, e ${ordine.dalVivo ? "il QR" : "il link"} vale per un invio solo.`
+          : ordine.dalVivo
+            ? "Lascia le stelle e due righe su quello che hai preso, e se vuoi una foto: escono nella pagina dello Shop, con il tuo nome. Non serve nessun account, e il QR vale per un invio solo."
+            : piu
+              ? "Lascia le stelle e due righe a quello che hai preso, e se vuoi una foto: escono nello Shop, con il tuo nome. Le stampe hanno una recensione sola, per tutte. Non serve nessun account. Puoi saltare quello che non vuoi recensire, ma il link vale per un invio solo: quello che lasci vuoto non si potrà aggiungere dopo."
+              : "Lascia le stelle e due righe su quello che hai comprato, e se vuoi una foto: escono nella pagina dello Shop, con il tuo nome. Non serve nessun account, e il link vale per un invio solo."}
       </p>
 
       <div className="mt-14 max-w-3xl">
@@ -141,15 +154,16 @@ export default async function RecensionePage({ params }: Params) {
           chiave={chiave}
           nome={nomeProprio(ordine.nome)}
           max={MAX_RECENSIONE}
-          prodotti={ordine.prodotti.map(({ prodotto: p }) => {
-            const img = p.image[0];
-            return {
-              id: p.id,
-              title: p.title,
-              href: prodottoHref(p),
-              immagine: img ? { url: immagineFerma(img), width: img.width, height: img.height, alt: img.alt } : null,
-            };
-          })}
+          voci={ordine.voci.map((v) => ({
+            chiave: v.chiave,
+            titolo: v.titolo,
+            insieme: v.chiave.startsWith("c-"),
+            dentro: v.chiave.startsWith("c-") ? v.prodotti.map((p) => p.title) : [],
+            miniature: v.prodotti.flatMap((p) => {
+              const img = p.image[0];
+              return img ? [{ url: immagineFerma(img), width: img.width, height: img.height }] : [];
+            }),
+          }))}
         />
       </div>
     </section>
@@ -244,6 +258,7 @@ async function PaginaServizio({
                 {t.autore}
                 {t.dettaglio && <span className="text-ink-faint"> · {t.dettaglio}</span>}
               </figcaption>
+              {t.foto && <FotoRecensione foto={t.foto} autore={t.autore} className="mt-6" />}
             </figure>
           )}
 
@@ -264,7 +279,8 @@ async function PaginaServizio({
         </h1>
         <p className="prose-measure mt-6 text-lg leading-relaxed text-ink-soft">
           Raccontami com’è andata con {IL_TUO[invito.servizio]}, dall’idea al risultato. Le tue parole escono
-          nella pagina di {titolo}, con il tuo nome. Non serve nessun account, e il QR vale per una volta sola.
+          nella pagina di {titolo}, con il tuo nome, e se vuoi anche una foto. Non serve nessun account, e il QR
+          vale per una volta sola.
         </p>
         <div className="mt-14 max-w-2xl">
           <ModuloTestimonianza chiave={chiave} servizio={titolo} max={MAX_TESTIMONIANZA} />

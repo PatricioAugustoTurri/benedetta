@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
+import { borrarDeCloudinary } from "@/lib/cloudinary";
 import {
   bigliettoDi,
   correggiBiglietto,
@@ -29,6 +30,7 @@ import {
   ordiniDaChiedere,
   segnaRecensioneChiesta,
   segnaRecensioniChieste,
+  togliFotoRecensione,
 } from "@/lib/recensioni";
 import { applicaMigrazioni } from "@/lib/migrazioni";
 import { rimborsaCheckout, sumupConfigurato } from "@/lib/sumup";
@@ -281,12 +283,24 @@ export async function chiediRecensioneAzione(_previo: EsitoRichiesta, formData: 
   return { fatto: `Mail partita a ${ordine.email}.` };
 }
 
-/** Toglie una recensione dallo Shop. Non si riscrive: è di chi l'ha lasciata. */
+/** Toglie una recensione dallo Shop, con la sua foto. Non si riscrive: è di chi l'ha lasciata. */
 export async function cancellaRecensioneAzione(formData: FormData): Promise<void> {
   await requireSession();
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;
-  await cancellaRecensione(id);
+  const foto = await cancellaRecensione(id);
+  if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
+  revalidatePath("/admin/ordini");
+  revalidatePath("/shop", "layout");
+}
+
+/** Toglie solo la foto di una recensione: le parole restano dove sono. */
+export async function togliFotoRecensioneAzione(formData: FormData): Promise<void> {
+  await requireSession();
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id)) return;
+  const foto = await togliFotoRecensione(id);
+  if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath("/admin/ordini");
   revalidatePath("/shop", "layout");
 }

@@ -7,6 +7,7 @@ import { prodottoHref } from "@/data/shop";
 import type { Prodotto } from "@/lib/prodotti";
 import { cancellaProdotto } from "../shop/actions";
 import PlacaStampa from "./PlacaStampa";
+import { siRecensisceInsieme } from "@/lib/recensioniInsieme";
 import QrRecensione from "./QrRecensione";
 
 /**
@@ -20,7 +21,8 @@ import QrRecensione from "./QrRecensione";
  * link non si può— sulla riga dove, senza puntatore, cadono i controlli.
  *
  * E c'è il QR della recensione, per chi l'ha comprata al mercato o in
- * negozio: solo pubblicata, perché la recensione esce nella sua pagina. Senza
+ * negozio: solo pubblicata, perché la recensione esce nella sua pagina. Non
+ * per le stampe, che hanno un QR solo per tutte, in fondo alla sezione. Senza
  * puntatore la matita non scende con gli altri: la cella intera porta già
  * alla scheda, e su mezzo schermo di telefono quattro controlli e «Nel sito»
  * non entrano in una riga.
@@ -62,7 +64,9 @@ export default function StampaEditabile({ stampa: p, manija }: { stampa: Prodott
 
         <div className="flex gap-1 [@media(hover:hover)]:absolute [@media(hover:hover)]:right-2 [@media(hover:hover)]:top-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:duration-300 [@media(hover:hover)]:group-hover/stampa:opacity-100 [@media(hover:hover)]:group-focus-within/stampa:opacity-100">
           {manija}
-          {p.pubblicato && <QrRecensione prodotto={{ id: p.id, title: p.title, slug: p.slug }} aspetto="icona" />}
+          {p.pubblicato && !siRecensisceInsieme(p.categoria) && (
+            <QrRecensione prodotto={{ id: p.id, title: p.title, slug: p.slug }} aspetto="icona" />
+          )}
           <Link
             href={`/admin/shop/${p.id}`}
             title="Modifica"

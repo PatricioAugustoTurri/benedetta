@@ -104,6 +104,64 @@ export function permisoDeSubida(config: ConfigCloudinary): PermisoDeSubida {
   };
 }
 
+/** Dove finiscono le foto delle recensioni: fuori dall'opera, che la pulizia dell'admin confronta col database. */
+export const CARPETA_RECENSIONI = "illustrando/recensioni";
+
+/**
+ * Il lato più lungo con cui Cloudinary conserva la foto di una recensione.
+ * Il telefono la rimpicciolisce già prima di mandarla; questa è la rete per
+ * chi la manda senza passare dal modulo.
+ */
+const LATO_FOTO = 2000;
+
+export type FotoCaricata = { url: string; width: number; height: number; publicId: string };
+
+/**
+ * Carica la foto di una recensione, dal server.
+ *
+ * Qui il browser non riceve nessuna firma, al contrario dell'admin: chi
+ * recensisce non ha una sessione, e un permesso di caricamento dato a lui
+ * sarebbe dato a chiunque. Il file passa dal server, che ha già controllato
+ * la chiave della recensione e cosa c'è nel file.
+ *
+ * La trasformazione in entrata (`c_limit`) fa ricodificare l'immagine a
+ * Cloudinary prima di conservarla: anche una foto arrivata intera perde i
+ * metadati —la posizione GPS, il modello del telefono— e non supera
+ * `LATO_FOTO`.
+ */
+export async function caricaFotoRecensione(file: Blob): Promise<FotoCaricata> {
+  const config = configCloudinary();
+  if (!config) throw new Error("Cloudinary non è configurato.");
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const transformation = `c_limit,h_${LATO_FOTO},w_${LATO_FOTO}`;
+  const params = { folder: CARPETA_RECENSIONI, timestamp, transformation };
+
+  const corpo = new FormData();
+  corpo.set("file", file);
+  corpo.set("api_key", config.apiKey);
+  corpo.set("timestamp", String(timestamp));
+  corpo.set("folder", CARPETA_RECENSIONI);
+  corpo.set("transformation", transformation);
+  corpo.set("signature", firmar(params, config.apiSecret));
+
+  const risposta = await fetch(`https://api.cloudinary.com/v1_1/${config.cloudName}/image/upload`, {
+    method: "POST",
+    body: corpo,
+  });
+  const r = (await risposta.json().catch(() => ({}))) as {
+    secure_url?: string;
+    width?: number;
+    height?: number;
+    public_id?: string;
+    error?: { message?: string };
+  };
+  if (!risposta.ok || !r.secure_url || !r.public_id || !r.width || !r.height) {
+    throw new Error(`Cloudinary ha rifiutato la foto: ${r.error?.message ?? risposta.status}`);
+  }
+  return { url: r.secure_url, width: r.width, height: r.height, publicId: r.public_id };
+}
+
 /** Come Cloudinary chiama i due tipi di file che l'opera può avere. */
 export type TipoRisorsa = "image" | "video";
 

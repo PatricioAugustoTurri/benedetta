@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { richiediAccesso } from "@/lib/auth";
 import { listCategorie } from "@/lib/categorie";
 import { getProdottoById } from "@/lib/prodotti";
-import { contaInviti } from "@/lib/recensioni";
+import { contaInviti, siRecensisceInsieme } from "@/lib/recensioni";
+import { INSIEME } from "@/lib/recensioniInsieme";
 import { listWorks } from "@/lib/works";
 import ProdottoForm from "../../components/ProdottoForm";
 import IndietroAlloShop from "../../components/IndietroAlloShop";
@@ -22,13 +23,11 @@ export default async function ModificaProdottoPage({ params }: Params) {
   const numero = Number(id);
   if (!Number.isInteger(numero)) notFound();
 
-  const [prodotto, opere, tutte, inviti] = await Promise.all([
-    getProdottoById(numero),
-    listWorks(),
-    listCategorie(),
-    contaInviti(numero),
-  ]);
+  const [prodotto, opere, tutte] = await Promise.all([getProdottoById(numero), listWorks(), listCategorie()]);
   if (!prodotto) notFound();
+  // Una stampa non ha un QR suo: mostra quello di tutte le stampe.
+  const insieme = siRecensisceInsieme(prodotto.categoria);
+  const inviti = await contaInviti(insieme ? { categoria: prodotto.categoria } : { prodotto: numero });
   const categorie = tutte.filter((c) => c.vendita);
   const categoria = categorie.find((c) => c.slug === prodotto.categoria);
   if (!categoria) notFound();
@@ -42,7 +41,13 @@ export default async function ModificaProdottoPage({ params }: Params) {
         categorie={categorie}
         opere={opere.map((o) => ({ slug: o.slug, title: o.title }))}
         accanto={
-          prodotto.pubblicato ? (
+          insieme ? (
+            <QrRecensione
+              categoria={{ slug: prodotto.categoria, title: INSIEME[prodotto.categoria] }}
+              aspetto="scheda"
+              conto={inviti}
+            />
+          ) : prodotto.pubblicato ? (
             <QrRecensione
               prodotto={{ id: prodotto.id, title: prodotto.title, slug: prodotto.slug }}
               aspetto="scheda"

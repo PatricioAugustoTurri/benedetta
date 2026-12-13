@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { prezzo, variante } from "@/data/shop";
 import { site } from "@/data/site";
 import { Stampante } from "@/components/Icon";
+import Image from "@/components/Immagine";
 import Stelle from "@/components/Stelle";
 import { correoConfigurado } from "@/lib/correo";
 import { statoMigrazioneRecensioni } from "@/lib/migrazioni";
@@ -28,7 +29,7 @@ import RecensioneOrdine from "../components/RecensioneOrdine";
 import RitiroOrdine from "../components/RitiroOrdine";
 import Sezione from "../components/Sezione";
 import SpedisciOrdine from "../components/SpedisciOrdine";
-import { cancellaRecensioneAzione, riavvisaAzione, rimettiDaSpedireAzione } from "./actions";
+import { cancellaRecensioneAzione, riavvisaAzione, rimettiDaSpedireAzione, togliFotoRecensioneAzione } from "./actions";
 
 export const metadata = { title: "Ordini" };
 
@@ -172,7 +173,8 @@ export default async function OrdiniPage() {
             <>
               <p>
                 Le lasciano i clienti dal link del loro ordine, senza account, ed escono subito nella
-                pagina del prodotto.
+                pagina del prodotto. Le stampe ne hanno una sola per ordine, che esce in ogni stampa,
+                con la foto se l&apos;hanno mandata.
               </p>
               <p>
                 Il link parte con la mail di spedizione. Quando pensi che il pacco sia arrivato, o
@@ -190,6 +192,24 @@ export default async function OrdiniPage() {
             <ul className="border-t border-line lg:-mt-6 lg:border-t-0">
               {recensioni.map((r) => (
                 <li key={r.id} className="flex gap-4 border-b border-line py-5">
+                  {r.foto && (
+                    <a
+                      href={r.foto.url}
+                      target="_blank"
+                      rel="noopener"
+                      className="shrink-0 self-start"
+                      title="Apri la foto"
+                    >
+                      <Image
+                        src={r.foto.url}
+                        alt={`La foto di ${r.autore}`}
+                        width={r.foto.width}
+                        height={r.foto.height}
+                        sizes="80px"
+                        className="h-auto max-h-20 w-auto max-w-20 bg-paper-deep"
+                      />
+                    </a>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <Stelle voto={r.voto} />
@@ -200,15 +220,28 @@ export default async function OrdiniPage() {
                       {r.autore} · {r.ordine === null ? "comprato fuori dal sito" : `ordine #${r.ordine}`} · {data(r.creata)}
                     </p>
                   </div>
-                  <form action={cancellaRecensioneAzione}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <button
-                      type="submit"
-                      className="link-underline text-xs text-ink-faint transition-colors hover:text-accent"
-                    >
-                      Cancella<span className="sr-only"> la recensione di {r.autore}</span>
-                    </button>
-                  </form>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <form action={cancellaRecensioneAzione}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <button
+                        type="submit"
+                        className="link-underline text-xs text-ink-faint transition-colors hover:text-accent"
+                      >
+                        Cancella<span className="sr-only"> la recensione di {r.autore}</span>
+                      </button>
+                    </form>
+                    {r.foto && (
+                      <form action={togliFotoRecensioneAzione}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <button
+                          type="submit"
+                          className="link-underline text-xs text-ink-faint transition-colors hover:text-accent"
+                        >
+                          Togli la foto<span className="sr-only"> di {r.autore}</span>
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

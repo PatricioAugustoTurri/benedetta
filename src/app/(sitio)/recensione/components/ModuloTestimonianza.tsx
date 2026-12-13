@@ -1,13 +1,17 @@
 "use client";
 
-import { startTransition, useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useRef, useState } from "react";
 import { CONTROL, LABEL } from "@/components/campo";
 import { inviaTestimonianza, type EsitoRecensione } from "../actions";
+import CampoFoto from "./CampoFoto";
 import SceltaStelle from "./SceltaStelle";
 
 /**
  * Il modulo di chi ha commissionato un ritratto o un'illustrazione: le
- * stelle, com'è andata, il nome con cui firmare e, se vuole, per cosa era.
+ * stelle, com'è andata, il nome con cui firmare e, se vuole, per cosa era e
+ * una foto —il ritratto appeso, incorniciato, nelle mani di chi l'ha
+ * ricevuto—. La foto arriva già rimpicciolita da `CampoFoto`, e si aggiunge
+ * ai dati al momento di mandarli.
  *
  * È il fratello del modulo delle recensioni, con una voce sola e le parole
  * di un lavoro su commissione invece che di un oggetto comprato: qui non si
@@ -31,6 +35,9 @@ export default function ModuloTestimonianza({
   const [esito, azione, inCorso] = useActionState<EsitoRecensione, FormData>(inviaTestimonianza, {});
   const [voto, setVoto] = useState(0);
   const [testo, setTesto] = useState("");
+  const [preparo, setPreparo] = useState(false);
+  const [conFoto, setConFoto] = useState(false);
+  const foto = useRef<File | null>(null);
   const base = useId();
   const campi = esito.campi ?? {};
 
@@ -53,7 +60,10 @@ export default function ModuloTestimonianza({
       className="space-y-12"
       onSubmit={(e) => {
         e.preventDefault();
+        if (inCorso || preparo) return;
         const dati = new FormData(e.currentTarget);
+        if (foto.current) dati.set("foto", foto.current, foto.current.name);
+        setConFoto(foto.current !== null);
         startTransition(() => azione(dati));
       }}
     >
@@ -138,6 +148,15 @@ export default function ModuloTestimonianza({
         </div>
       </div>
 
+      <CampoFoto
+        nota="Dove l’hai appeso, in cornice, o nelle mani di chi l’ha ricevuto: esce accanto alle tue parole."
+        errore={campi.foto}
+        onFile={(f) => {
+          foto.current = f;
+        }}
+        onPreparo={setPreparo}
+      />
+
       <div>
         {esito.errore && (
           <p role="alert" className="nota mb-6 max-w-md text-sm">
@@ -146,10 +165,10 @@ export default function ModuloTestimonianza({
         )}
         <button
           type="submit"
-          disabled={inCorso}
+          disabled={inCorso || preparo}
           className="cursor-pointer rounded-md bg-ink px-6 py-3 text-sm text-paper transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ink disabled:cursor-wait disabled:opacity-60"
         >
-          {inCorso ? "Invio…" : "Pubblica"}
+          {inCorso ? (conFoto ? "Carico la foto…" : "Invio…") : preparo ? "Preparo la foto…" : "Pubblica"}
         </button>
       </div>
     </form>

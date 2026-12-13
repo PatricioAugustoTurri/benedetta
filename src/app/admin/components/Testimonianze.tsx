@@ -2,10 +2,15 @@
 
 import { useActionState, useId, useRef } from "react";
 import { Trash } from "@/components/Icon";
+import Image from "@/components/Immagine";
 import Stelle from "@/components/Stelle";
 import type { Testimonianza } from "@/lib/testimonianze";
 import type { EstadoFormulario } from "../actions";
-import { aggiungiTestimonianzaAzione, cancellaTestimonianzaAzione } from "../shop/actions";
+import {
+  aggiungiTestimonianzaAzione,
+  cancellaTestimonianzaAzione,
+  togliFotoTestimonianzaAzione,
+} from "../shop/actions";
 import { CONTROL, LABEL } from "./campo";
 
 /**
@@ -48,6 +53,18 @@ export default function Testimonianze({
           <ul className="mt-5 border-t border-line">
             {lista.map((t) => (
               <li key={t.id} className="flex gap-4 border-b border-line py-4">
+                {t.foto && (
+                  <a href={t.foto.url} target="_blank" rel="noopener" className="shrink-0 self-start" title="Apri la foto">
+                    <Image
+                      src={t.foto.url}
+                      alt={`La foto di ${t.autore}`}
+                      width={t.foto.width}
+                      height={t.foto.height}
+                      sizes="64px"
+                      className="h-auto max-h-16 w-auto max-w-16 bg-paper-deep"
+                    />
+                  </a>
+                )}
                 <div className="min-w-0 flex-1">
                   {t.voto != null && (
                     <div className="mb-1.5 text-xs">
@@ -60,6 +77,18 @@ export default function Testimonianze({
                     {t.dettaglio && ` · ${t.dettaglio}`}
                     {t.dalQr && " · dal QR"}
                   </p>
+                  {t.foto && (
+                    <form action={togliFotoTestimonianzaAzione} className="mt-1.5">
+                      <input type="hidden" name="id" value={t.id} />
+                      <input type="hidden" name="servizio" value={servizio} />
+                      <button
+                        type="submit"
+                        className="link-underline text-xs text-ink-faint transition-colors hover:text-accent"
+                      >
+                        Togli la foto<span className="sr-only"> di {t.autore}</span>
+                      </button>
+                    </form>
+                  )}
                 </div>
                 <form action={cancellaTestimonianzaAzione}>
                   <input type="hidden" name="id" value={t.id} />

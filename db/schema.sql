@@ -574,6 +574,8 @@ CREATE TABLE testimonianze (
   voto       smallint    CONSTRAINT testimonianze_voto_valido CHECK (voto IS NULL OR voto BETWEEN 1 AND 5),
   -- L'invito da cui è arrivata; vuoto se l'ha copiata lei a mano.
   invito     integer     CONSTRAINT testimonianze_invito_key UNIQUE,
+  -- La foto facoltativa di chi scrive dal QR: { url, width, height, publicId }. Vedi la 025.
+  foto       jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -720,12 +722,16 @@ CREATE TABLE inviti_recensione (
   id         integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   chiave     text        NOT NULL DEFAULT replace(gen_random_uuid()::text, '-', '')
              CONSTRAINT inviti_recensione_chiave_key UNIQUE,
-  prodotto   integer     NOT NULL REFERENCES prodotti (id) ON DELETE CASCADE,
+  -- Un prodotto, o una categoria intera: il QR delle stampe vale per tutte (025).
+  prodotto   integer     REFERENCES prodotti (id) ON DELETE CASCADE,
+  categoria  text        REFERENCES categorie (slug) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
-  usato_at   timestamptz
+  usato_at   timestamptz,
+  CONSTRAINT inviti_recensione_un_soggetto CHECK (num_nonnulls(prodotto, categoria) = 1)
 );
 
 CREATE INDEX inviti_recensione_prodotto ON inviti_recensione (prodotto);
+CREATE INDEX inviti_recensione_categoria ON inviti_recensione (categoria);
 
 -- --------------------------------------------------------------------------
 -- recensioni — le stelle e le parole di chi ha comprato, una per prodotto
@@ -736,16 +742,26 @@ CREATE TABLE recensioni (
   ordine     integer     REFERENCES ordini (id) ON DELETE CASCADE,
   invito     integer     CONSTRAINT recensioni_invito_key UNIQUE
                          REFERENCES inviti_recensione (id) ON DELETE CASCADE,
-  prodotto   integer     NOT NULL REFERENCES prodotti (id) ON DELETE CASCADE,
+  -- Di un prodotto, o di una categoria intera: le stampe si recensiscono
+  -- tutte insieme (025).
+  prodotto   integer     REFERENCES prodotti (id) ON DELETE CASCADE,
+  categoria  text        REFERENCES categorie (slug) ON DELETE CASCADE,
   voto       smallint    NOT NULL CONSTRAINT recensioni_voto_valido CHECK (voto BETWEEN 1 AND 5),
   testo      text        NOT NULL CONSTRAINT recensioni_testo_misura CHECK (length(trim(testo)) BETWEEN 1 AND 1200),
   autore     text        NOT NULL CONSTRAINT recensioni_autore_misura CHECK (length(trim(autore)) BETWEEN 1 AND 60),
+  -- La foto facoltativa: { url, width, height, publicId } su Cloudinary.
+  foto       jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT recensioni_una_per_prodotto UNIQUE (ordine, prodotto),
-  CONSTRAINT recensioni_una_fonte CHECK (num_nonnulls(ordine, invito) = 1)
+  CONSTRAINT recensioni_una_fonte CHECK (num_nonnulls(ordine, invito) = 1),
+  CONSTRAINT recensioni_un_soggetto CHECK (num_nonnulls(prodotto, categoria) = 1)
 );
 
 CREATE INDEX recensioni_prodotto ON recensioni (prodotto, created_at DESC);
+CREATE UNIQUE INDEX recensioni_una_per_categoria
+  ON recensioni (ordine, categoria) WHERE categoria IS NOT NULL;
+CREATE INDEX recensioni_categoria
+  ON recensioni (categoria, created_at DESC) WHERE categoria IS NOT NULL;
 
 -- --------------------------------------------------------------------------
 -- inviti_testimonianza — il QR per chi ha commissionato un ritratto o

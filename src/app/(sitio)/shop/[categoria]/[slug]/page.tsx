@@ -9,7 +9,7 @@ import { tariffeSpedizione } from "@/lib/spedizione";
 import { site } from "@/data/site";
 import { mockupComeStampa } from "@/lib/mockup";
 import { esaurito, getPubblicato, listPubblicati } from "@/lib/prodotti";
-import { recensioniDelProdotto, riepilogo } from "@/lib/recensioni";
+import { recensioniDelProdotto, riepilogo, siRecensisceInsieme } from "@/lib/recensioni";
 import { immagineFerma } from "@/lib/video";
 import { briciole, descrizioneBreve, JsonLd, openGraphPagina } from "@/lib/seo";
 import { getWork } from "@/lib/works";
@@ -89,9 +89,16 @@ export default async function ProdottoPage({ params }: Params) {
     p.operaSlug ? getWork(p.operaSlug) : null,
     scontiInCorso().catch(() => new Map()),
     listPubblicati(c.slug),
-    recensioniDelProdotto(p.id),
+    recensioniDelProdotto(p),
   ]);
-  const voti = riepilogo(recensioni);
+  /*
+    Le stelle per Google sono solo quelle scritte su questa stampa: una
+    recensione di tutte le stampe insieme non parla di questo prodotto, e
+    Google chiede di non attaccare a un prodotto quelle di una categoria.
+    Nella pagina, invece, si vedono tutte.
+  */
+  const sue = recensioni.filter((r) => r.prodotto === p.id);
+  const voti = riepilogo(sue);
   const sconto = sconti.get(p.id) ?? null;
   const portada = p.image[0];
 
@@ -173,7 +180,7 @@ export default async function ProdottoPage({ params }: Params) {
         bestRating: 5,
         worstRating: 1,
       },
-      review: recensioni.slice(0, 10).map((r) => ({
+      review: sue.slice(0, 10).map((r) => ({
         "@type": "Review",
         reviewRating: { "@type": "Rating", ratingValue: r.voto, bestRating: 5, worstRating: 1 },
         author: { "@type": "Person", name: r.autore },
@@ -226,7 +233,7 @@ export default async function ProdottoPage({ params }: Params) {
         </div>
       </Visore>
 
-      <RecensioniProdotto recensioni={recensioni} />
+      <RecensioniProdotto recensioni={recensioni} insieme={siRecensisceInsieme(p.categoria)} />
     </article>
   );
 }

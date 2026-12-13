@@ -10,10 +10,13 @@ import { listPorte, type Porta } from "@/lib/copertine";
 import { miniatura } from "@/lib/miniatura";
 import { listSconti, statoSconto, type Sconto } from "@/lib/sconti";
 import { listProdotti } from "@/lib/prodotti";
+import { contaInviti, siRecensisceInsieme, type ContoInviti } from "@/lib/recensioni";
+import { INSIEME } from "@/lib/recensioniInsieme";
 import { listServizi, type Servizio } from "@/lib/servizi";
 import { contarPezzi, immagineFerma } from "@/lib/video";
 import { pingDb } from "@/lib/works";
 import Magazzino from "../components/Magazzino";
+import QrRecensione from "../components/QrRecensione";
 import Sezione from "../components/Sezione";
 import StampeOrdenabili from "../components/StampeOrdenabili";
 import { spostaCategoriaAzione } from "./actions";
@@ -55,7 +58,17 @@ export default async function AdminShopPage() {
     listCategorieAdmin(),
   ]);
   const inVendita = categorie.filter((c) => c.vendita);
-  const [sconti, codici, biglietti] = await Promise.all([listSconti(), listCodici(), contaBiglietti()]);
+  const [sconti, codici, biglietti, invitiInsieme] = await Promise.all([
+    listSconti(),
+    listCodici(),
+    contaBiglietti(),
+    // Il conto dei QR delle categorie che si recensiscono insieme: le stampe.
+    Promise.all(
+      inVendita
+        .filter((c) => siRecensisceInsieme(c.slug))
+        .map(async (c) => [c.slug, await contaInviti({ categoria: c.slug })] as const),
+    ).then((r) => new Map<string, ContoInviti | null>(r)),
+  ]);
   const oggi = oggiInItalia();
   const conCloudinary = cloudinaryConfigurado();
 
@@ -174,6 +187,16 @@ export default async function AdminShopPage() {
               }
             >
               <StampeOrdenabili stampe={dentro} categoria={c.slug} />
+
+              {invitiInsieme.has(c.slug) && (
+                <div className="mt-14 max-w-xl">
+                  <QrRecensione
+                    categoria={{ slug: c.slug, title: INSIEME[c.slug] }}
+                    aspetto="scheda"
+                    conto={invitiInsieme.get(c.slug)}
+                  />
+                </div>
+              )}
 
               {contati.length > 0 && (
                 <div id={`magazzino-${c.slug}`} className="mt-14 scroll-mt-24">

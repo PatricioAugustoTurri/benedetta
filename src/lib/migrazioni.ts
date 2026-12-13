@@ -74,6 +74,32 @@ const RECENSIONI = [
      ADD COLUMN IF NOT EXISTS invito integer
        CONSTRAINT testimonianze_invito_key UNIQUE
        REFERENCES inviti_testimonianza (id) ON DELETE SET NULL`,
+  // 025: le stampe si recensiscono tutte insieme, con una foto. Vedi db/migrations/025-recensioni-stampe.sql.
+  `ALTER TABLE recensioni ALTER COLUMN prodotto DROP NOT NULL`,
+  `ALTER TABLE recensioni
+     ADD COLUMN IF NOT EXISTS categoria text REFERENCES categorie (slug) ON DELETE CASCADE,
+     ADD COLUMN IF NOT EXISTS foto jsonb`,
+  `DO $$
+   BEGIN
+     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'recensioni_un_soggetto') THEN
+       ALTER TABLE recensioni ADD CONSTRAINT recensioni_un_soggetto CHECK (num_nonnulls(prodotto, categoria) = 1);
+     END IF;
+   END $$`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS recensioni_una_per_categoria
+     ON recensioni (ordine, categoria) WHERE categoria IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS recensioni_categoria
+     ON recensioni (categoria, created_at DESC) WHERE categoria IS NOT NULL`,
+  `ALTER TABLE inviti_recensione ALTER COLUMN prodotto DROP NOT NULL`,
+  `ALTER TABLE inviti_recensione
+     ADD COLUMN IF NOT EXISTS categoria text REFERENCES categorie (slug) ON DELETE CASCADE`,
+  `DO $$
+   BEGIN
+     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'inviti_recensione_un_soggetto') THEN
+       ALTER TABLE inviti_recensione ADD CONSTRAINT inviti_recensione_un_soggetto CHECK (num_nonnulls(prodotto, categoria) = 1);
+     END IF;
+   END $$`,
+  `CREATE INDEX IF NOT EXISTS inviti_recensione_categoria ON inviti_recensione (categoria)`,
+  `ALTER TABLE testimonianze ADD COLUMN IF NOT EXISTS foto jsonb`,
 ];
 
 /**
@@ -101,16 +127,16 @@ export async function applicaMigrazioni(): Promise<string | null> {
 }
 
 /**
- * Se le recensioni sono pronte nel database: la tabella e la chiave degli
- * ordini. Con l'errore dell'ultimo tentativo, se non lo sono.
+ * Se le recensioni sono pronte nel database: la tabella, la chiave degli
+ * ordini e le recensioni di categoria con la foto (025). Con l'errore dell'ultimo tentativo, se non lo sono.
  */
 export async function statoMigrazioneRecensioni(): Promise<{ pronte: boolean; errore: string | null }> {
   const rows = await query<{ tabella: string | null; colonna: number }>(
     `SELECT to_regclass('recensioni')::text AS tabella,
             (SELECT count(*)::int FROM information_schema.columns
-              WHERE table_name = 'ordini'
-                AND column_name IN ('recensione_chiave', 'recensione_usata_at')) AS colonna`,
+              WHERE (table_name = 'ordini' AND column_name IN ('recensione_chiave', 'recensione_usata_at'))
+                 OR (table_name = 'recensioni' AND column_name IN ('categoria', 'foto'))) AS colonna`,
   ).catch(() => []);
   const r = rows[0];
-  return { pronte: Boolean(r?.tabella) && r?.colonna === 2, errore: stato.erroreMigrazione020 ?? null };
+  return { pronte: Boolean(r?.tabella) && r?.colonna === 4, errore: stato.erroreMigrazione020 ?? null };
 }

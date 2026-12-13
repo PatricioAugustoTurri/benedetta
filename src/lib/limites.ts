@@ -31,12 +31,15 @@ export const MAX_VIDEO_MB = 100;
 /**
  * Quello che il framework accetta nel corpo di una Server Action.
  *
- * Next porta 1 MB. Due bastano e avanzano per il JSON di un'opera con molte
- * immagini, e tenerlo basso è deliberato: un limite alto su un'azione che non
- * riceve più file non fa che ingrandire quello che qualcuno potrebbe mandare
- * al server.
+ * Next porta 1 MB. Per il JSON di un'opera ne bastano due; il numero è più
+ * alto per le foto delle recensioni (2026-12-13), che passano dal server
+ * perché chi recensisce non ha una sessione a cui dare una firma di
+ * Cloudinary. Il modulo le rimpicciolisce sul telefono —mezzo mega l'una, di
+ * solito— e un ordine con stampe e un quaderno ne porta al più qualcuna.
+ * Tenerlo basso resta deliberato: ogni mega in più è quello che chiunque
+ * potrebbe mandare al server.
  */
-export const MAX_CUERPO_MB = 2;
+export const MAX_CUERPO_MB = 6;
 
 export const MB = 1024 * 1024;
 

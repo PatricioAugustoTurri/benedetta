@@ -1,3 +1,5 @@
+import Link from "next/link";
+import FotoRecensione from "@/components/FotoRecensione";
 import Reveal from "@/components/Reveal";
 import Stelle, { media } from "@/components/Stelle";
 import { riepilogo, type Recensione } from "@/lib/recensioni";
@@ -11,10 +13,23 @@ const mese = (d: Date) =>
  * la conferma, non l'argomento. Ha la forma delle testimonianze dei servizi
  * —filetto, etichetta pallida, citazioni a due colonne— con le stelle sopra.
  *
+ * Le stampe le mostrano tutte, in ogni pagina: la recensione si lascia per
+ * tutte le stampe di un ordine insieme (cliente, 2026-12-13). Quelle scritte
+ * prima su una stampa sola dicono di quale parlano.
+ *
+ * Con la foto, se l'ha mandata: sotto le parole, nella sua forma.
+ *
  * Senza recensioni non disegna niente: nessun «sii il primo», che in un
  * sito piccolo si leggerebbe come un negozio vuoto.
  */
-export default function RecensioniProdotto({ recensioni }: { recensioni: Recensione[] }) {
+export default function RecensioniProdotto({
+  recensioni,
+  insieme = false,
+}: {
+  recensioni: Recensione[];
+  /** Le recensioni sono di tutte le stampe, non di questa sola. */
+  insieme?: boolean;
+}) {
   if (recensioni.length === 0) return null;
   const { media: m, numero } = riepilogo(recensioni);
 
@@ -22,7 +37,7 @@ export default function RecensioniProdotto({ recensioni }: { recensioni: Recensi
     <section aria-labelledby="recensioni" className="mt-16 border-t border-line pt-8 md:mt-24 md:pt-10">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
         <h2 id="recensioni" className="label">
-          Recensioni di chi l&apos;ha comprato
+          {insieme ? "Recensioni di chi ha preso le stampe" : <>Recensioni di chi l&apos;ha comprato</>}
         </h2>
         <p className="flex items-center gap-2.5 text-sm text-ink-soft">
           <Stelle voto={m} />
@@ -40,8 +55,21 @@ export default function RecensioniProdotto({ recensioni }: { recensioni: Recensi
                 <blockquote className="prose-measure mt-3 text-lg leading-relaxed text-pretty whitespace-pre-line text-ink">
                   {r.testo}
                 </blockquote>
+                {r.foto && <FotoRecensione foto={r.foto} autore={r.autore} className="mt-5" />}
                 <figcaption className="mt-4 text-sm text-ink-soft">
                   {r.autore}
+                  {insieme && r.di && (
+                    <span className="text-ink-faint">
+                      {" · "}
+                      {r.di.href ? (
+                        <Link href={r.di.href} className="link-underline transition-colors hover:text-ink">
+                          {r.di.title}
+                        </Link>
+                      ) : (
+                        r.di.title
+                      )}
+                    </span>
+                  )}
                   <span className="text-ink-faint"> · {mese(r.creata)}</span>
                 </figcaption>
               </figure>
