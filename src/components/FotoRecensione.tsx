@@ -11,16 +11,19 @@ import type { Foto } from "@/lib/recensioni";
 export default function FotoRecensione({
   foto,
   autore,
+  inEvidenza = false,
   className = "",
 }: {
   foto: Foto;
   autore: string;
+  /** Accanto alla voce in evidenza di About: lì la foto ha una colonna sua. */
+  inEvidenza?: boolean;
   className?: string;
 }) {
-  const grande = esCloudinary(foto.url) ? caricatoreCloudinary({ src: foto.url, width: 1600 }) : foto.url;
+  const originale = esCloudinary(foto.url) ? caricatoreCloudinary({ src: foto.url, width: 1600 }) : foto.url;
   return (
     <a
-      href={grande}
+      href={originale}
       target="_blank"
       rel="noopener"
       className={`group/foto block w-fit max-w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${className}`}
@@ -30,8 +33,8 @@ export default function FotoRecensione({
         alt={`La foto di ${autore}`}
         width={foto.width}
         height={foto.height}
-        sizes="20rem"
-        className="h-auto max-h-36 w-auto max-w-full bg-paper-deep transition-opacity duration-300 group-hover/foto:opacity-90 md:max-h-40"
+        sizes={inEvidenza ? "(min-width: 768px) 22rem, 90vw" : "20rem"}
+        className={`h-auto w-auto max-w-full bg-paper-deep transition-opacity duration-300 group-hover/foto:opacity-90 ${inEvidenza ? "max-h-80 md:max-h-[26rem]" : "max-h-36 md:max-h-40"}`}
       />
       <span className="sr-only"> (si apre grande in un’altra scheda)</span>
     </a>

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { richiediAccesso } from "@/lib/auth";
 import { getServizio } from "@/lib/servizi";
 import { contaInvitiServizio, listTestimonianze } from "@/lib/testimonianze";
+import { chiaveInEvidenza } from "@/lib/voci";
 import QrRecensione from "../../../components/QrRecensione";
 import Testimonianze from "../../../components/Testimonianze";
 import IndietroAlloShop from "../../../components/IndietroAlloShop";
@@ -20,9 +21,10 @@ export default async function ModificaServizioPage({ params }: Params) {
   const { slug } = await params;
   const servizio = await getServizio(slug);
   if (!servizio) notFound();
-  const [testimonianze, conto] = await Promise.all([
+  const [testimonianze, conto, inEvidenza] = await Promise.all([
     listTestimonianze(servizio.slug),
     contaInvitiServizio(servizio.slug),
+    chiaveInEvidenza(),
   ]);
 
   return (
@@ -32,6 +34,7 @@ export default async function ModificaServizioPage({ params }: Params) {
       <Testimonianze
         servizio={servizio.slug}
         lista={testimonianze}
+        inEvidenza={inEvidenza}
         qr={<QrRecensione servizio={{ slug: servizio.slug, title: servizio.title }} aspetto="scheda" conto={conto} />}
       />
     </section>

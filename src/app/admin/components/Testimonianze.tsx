@@ -12,6 +12,7 @@ import {
   togliFotoTestimonianzaAzione,
 } from "../shop/actions";
 import { CONTROL, LABEL } from "./campo";
+import InEvidenza from "./InEvidenza";
 
 /**
  * Le testimonianze di un servizio, nell'admin: quelle che ci sono, ognuna con
@@ -26,10 +27,13 @@ export default function Testimonianze({
   servizio,
   lista,
   qr,
+  inEvidenza = null,
 }: {
   servizio: string;
   lista: Testimonianza[];
   qr?: React.ReactNode;
+  /** La chiave della voce in grande in About («t4»), se è una di queste. */
+  inEvidenza?: string | null;
 }) {
   const modulo = useRef<HTMLFormElement>(null);
   const [esito, azione, inCorso] = useActionState<EstadoFormulario, FormData>(async (p, fd) => {
@@ -46,7 +50,8 @@ export default function Testimonianze({
           Testimonianze
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-ink-faint">
-          Escono nella pagina del servizio, dalla più recente. Senza testimonianze la sezione non si vede.
+          Escono nella pagina del servizio, dalla più recente, e in fondo ad About con le recensioni
+          dello Shop. Senza testimonianze la sezione non si vede.
         </p>
 
         {lista.length > 0 && (
@@ -77,6 +82,9 @@ export default function Testimonianze({
                     {t.dettaglio && ` · ${t.dettaglio}`}
                     {t.dalQr && " · dal QR"}
                   </p>
+                  <div className="mt-1.5">
+                    <InEvidenza tipo="testimonianza" id={t.id} autore={t.autore} attiva={inEvidenza === `t${t.id}`} />
+                  </div>
                   {t.foto && (
                     <form action={togliFotoTestimonianzaAzione} className="mt-1.5">
                       <input type="hidden" name="id" value={t.id} />

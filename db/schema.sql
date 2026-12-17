@@ -576,10 +576,13 @@ CREATE TABLE testimonianze (
   invito     integer     CONSTRAINT testimonianze_invito_key UNIQUE,
   -- La foto facoltativa di chi scrive dal QR: { url, width, height, publicId }. Vedi la 025.
   foto       jsonb,
+  -- La voce in grande in fondo ad About: una in tutto il sito. Vedi la 026.
+  in_evidenza boolean    NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE INDEX testimonianze_servizio ON testimonianze (servizio, created_at DESC);
+CREATE UNIQUE INDEX testimonianze_una_in_evidenza ON testimonianze ((true)) WHERE in_evidenza;
 
 -- --------------------------------------------------------------------------
 -- sconti — gli sconti di stagione dello Shop. Vedi la migrazione 009.
@@ -751,6 +754,8 @@ CREATE TABLE recensioni (
   autore     text        NOT NULL CONSTRAINT recensioni_autore_misura CHECK (length(trim(autore)) BETWEEN 1 AND 60),
   -- La foto facoltativa: { url, width, height, publicId } su Cloudinary.
   foto       jsonb,
+  -- La voce in grande in fondo ad About: una in tutto il sito. Vedi la 026.
+  in_evidenza boolean    NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT recensioni_una_per_prodotto UNIQUE (ordine, prodotto),
   CONSTRAINT recensioni_una_fonte CHECK (num_nonnulls(ordine, invito) = 1),
@@ -762,6 +767,7 @@ CREATE UNIQUE INDEX recensioni_una_per_categoria
   ON recensioni (ordine, categoria) WHERE categoria IS NOT NULL;
 CREATE INDEX recensioni_categoria
   ON recensioni (categoria, created_at DESC) WHERE categoria IS NOT NULL;
+CREATE UNIQUE INDEX recensioni_una_in_evidenza ON recensioni ((true)) WHERE in_evidenza;
 
 -- --------------------------------------------------------------------------
 -- inviti_testimonianza — il QR per chi ha commissionato un ritratto o

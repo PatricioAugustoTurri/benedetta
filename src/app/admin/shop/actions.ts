@@ -368,6 +368,7 @@ export async function aggiungiTestimonianzaAzione(
   await aggiungiTestimonianza({ servizio, testo, autore, dettaglio: dettaglio || null });
   revalidatePath(`/admin/shop/servizi/${servizio}`);
   revalidatePath(`/shop/${servizio}`);
+  revalidatePath("/studio");
   return { ok: true };
 }
 
@@ -380,6 +381,7 @@ export async function cancellaTestimonianzaAzione(formData: FormData): Promise<v
   if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath(`/admin/shop/servizi/${servizio}`);
   revalidatePath(`/shop/${servizio}`);
+  revalidatePath("/studio");
 }
 
 /** Toglie solo la foto di una testimonianza: le parole restano. */
@@ -392,6 +394,7 @@ export async function togliFotoTestimonianzaAzione(formData: FormData): Promise<
   if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath(`/admin/shop/servizi/${servizio}`);
   revalidatePath(`/shop/${servizio}`);
+  revalidatePath("/studio");
 }
 
 /**

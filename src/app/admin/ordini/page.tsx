@@ -20,8 +20,10 @@ import {
 } from "@/lib/recensioni";
 import { indirizzoNegozio, nomePaese } from "@/lib/spedizione";
 import { sumupConfigurato, sumupInProva } from "@/lib/sumup";
+import { chiaveInEvidenza } from "@/lib/voci";
 import { pingDb } from "@/lib/works";
 import BigliettoOrdine from "../components/BigliettoOrdine";
+import InEvidenza from "../components/InEvidenza";
 import RimborsaOrdine from "../components/RimborsaOrdine";
 import AttivaRecensioni from "../components/AttivaRecensioni";
 import ChiediATutti from "../components/ChiediATutti";
@@ -74,7 +76,11 @@ export default async function OrdiniPage() {
     listRecensioni(),
     statoRecensioniOrdini(),
   ]);
-  const [migrazione, daChiedere] = await Promise.all([statoMigrazioneRecensioni(), ordiniDaChiedere()]);
+  const [migrazione, daChiedere, inEvidenza] = await Promise.all([
+    statoMigrazioneRecensioni(),
+    ordiniDaChiedere(),
+    chiaveInEvidenza(),
+  ]);
   const oggi = oggiInItalia();
   const daSpedire = ordini.filter((o) => o.stato === "pagato" && o.consegna === "spedizione");
   const daRitirare = ordini.filter((o) => o.stato === "pagato" && o.consegna === "ritiro");
@@ -181,6 +187,11 @@ export default async function OrdiniPage() {
                 dopo un ritiro, puoi chiederla dall&apos;ordine.
               </p>
               <p>Se ne cancelli una, chi l&apos;ha scritta può lasciarne un&apos;altra dallo stesso link.</p>
+              <p>
+                Escono anche in fondo ad About, con le testimonianze dei servizi. Una sta in grande:
+                la scegli tu, qui o in un servizio. Se non ne scegli nessuna, sale la più recente da
+                cinque stelle.
+              </p>
             </>
           }
         >
@@ -219,6 +230,9 @@ export default async function OrdiniPage() {
                     <p className="figures mt-1.5 text-xs text-ink-faint">
                       {r.autore} · {r.ordine === null ? "comprato fuori dal sito" : `ordine #${r.ordine}`} · {data(r.creata)}
                     </p>
+                    <div className="mt-2">
+                      <InEvidenza tipo="recensione" id={r.id} autore={r.autore} attiva={inEvidenza === `r${r.id}`} />
+                    </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <form action={cancellaRecensioneAzione}>

@@ -100,6 +100,11 @@ const RECENSIONI = [
    END $$`,
   `CREATE INDEX IF NOT EXISTS inviti_recensione_categoria ON inviti_recensione (categoria)`,
   `ALTER TABLE testimonianze ADD COLUMN IF NOT EXISTS foto jsonb`,
+  // 026: la voce in evidenza in About. Vedi db/migrations/026-in-evidenza.sql.
+  `ALTER TABLE recensioni ADD COLUMN IF NOT EXISTS in_evidenza boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE testimonianze ADD COLUMN IF NOT EXISTS in_evidenza boolean NOT NULL DEFAULT false`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS recensioni_una_in_evidenza ON recensioni ((true)) WHERE in_evidenza`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS testimonianze_una_in_evidenza ON testimonianze ((true)) WHERE in_evidenza`,
 ];
 
 /**

@@ -14,6 +14,7 @@ import {
 import { armarImagenes, ErrorDeImagenes, quitarImagen } from "@/lib/immaginiModulo";
 import { listProdotti } from "@/lib/prodotti";
 import { listServizi } from "@/lib/servizi";
+import { mettiInEvidenza, togliEvidenza } from "@/lib/voci";
 import {
   createWork,
   deleteWork,
@@ -425,4 +426,27 @@ function revalidar(slug: string, slugAnterior?: string) {
   if (slugAnterior && slugAnterior !== slug) revalidatePath(`/opera/${slugAnterior}`);
   // Una stampa rimanda all'opera da cui esce, col suo titolo e il suo indirizzo.
   revalidatePath("/shop", "layout");
+}
+
+/**
+ * Mette una recensione o una testimonianza in grande in fondo ad About, o
+ * la toglie (`togli`): allora About torna a scegliere da sola. Una in tutto
+ * il sito: segnarne una spegne quella di prima, anche nell'altra tabella.
+ */
+export async function evidenziaAzione(formData: FormData): Promise<void> {
+  await requireSession();
+  const tipo = String(formData.get("tipo") ?? "");
+  const id = Number(formData.get("id"));
+  try {
+    if (formData.get("togli")) await togliEvidenza();
+    else if ((tipo === "recensione" || tipo === "testimonianza") && Number.isInteger(id)) await mettiInEvidenza(tipo, id);
+    else return;
+  } catch (e) {
+    // Senza la 026 la colonna non c'è: il sito la applica quando riparte.
+    console.error("About: la voce in evidenza non è stata cambiata.", e);
+    return;
+  }
+  revalidatePath("/studio");
+  revalidatePath("/admin/ordini");
+  revalidatePath("/admin/shop/servizi", "layout");
 }

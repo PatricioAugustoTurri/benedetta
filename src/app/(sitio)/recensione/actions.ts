@@ -136,6 +136,7 @@ export async function inviaRecensioni(_previo: EsitoRecensione, formData: FormDa
   // La pagina del prodotto si fa a ogni visita; il resto dello Shop si
   // rifà ogni cinque minuti. Rifarlo adesso costa poco e non lascia dubbi.
   revalidatePath("/shop", "layout");
+  revalidatePath("/studio");
   return { fatto: true };
 }
 
@@ -190,6 +191,7 @@ export async function inviaTestimonianza(_previo: EsitoRecensione, formData: For
     }
     revalidatePath(`/shop/${esito.servizio}`);
     revalidatePath(`/admin/shop/servizi/${esito.servizio}`);
+    revalidatePath("/studio");
   } catch (e) {
     console.error("Testimonianze: non salvata.", e);
     if (foto) await borrarDeCloudinary(foto.publicId);

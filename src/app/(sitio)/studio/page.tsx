@@ -3,6 +3,7 @@ import ContactClose from "@/components/ContactClose";
 import StudioIntro from "./components/StudioIntro";
 import StudioOpening from "./components/StudioOpening";
 import StudioServices from "./components/StudioServices";
+import StudioVoci from "./components/StudioVoci";
 import { openGraphPagina } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function StudioPage() {
       <StudioOpening />
       <StudioIntro />
       <StudioServices />
+      <StudioVoci />
       <ContactClose cta="Scrivimi">Hai un progetto in mente?</ContactClose>
     </>
   );

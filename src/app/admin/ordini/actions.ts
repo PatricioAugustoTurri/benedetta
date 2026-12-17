@@ -292,6 +292,7 @@ export async function cancellaRecensioneAzione(formData: FormData): Promise<void
   if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath("/admin/ordini");
   revalidatePath("/shop", "layout");
+  revalidatePath("/studio");
 }
 
 /** Toglie solo la foto di una recensione: le parole restano dove sono. */
@@ -303,6 +304,7 @@ export async function togliFotoRecensioneAzione(formData: FormData): Promise<voi
   if (foto?.publicId) await borrarDeCloudinary(foto.publicId);
   revalidatePath("/admin/ordini");
   revalidatePath("/shop", "layout");
+  revalidatePath("/studio");
 }
 
 export type EsitoAttivazione = { error?: string };
