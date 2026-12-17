@@ -507,17 +507,25 @@ code {
    invisibili. Ognuna ha due maschere che si intersecano: la firma stessa,
    ferma, che le dà la forma dell'inchiostro, e una sfumatura larga due volte
    e mezzo il logotipo che scorre da destra a sinistra e scopre l'inchiostro
-   come avanza una penna. Il bordo della sfumatura è morbido (dal 45% al 55%)
-   perché una penna non taglia l'inchiostro con un righello.
+   come avanza una penna. Il bordo della sfumatura è morbido (dal 47% al 53%)
+   perché una penna non taglia l'inchiostro con un righello; più largo di
+   così —era dal 45% al 55%, un quarto del logotipo— l'oro sopra il nero si
+   leggeva come una macchia marrone che avanza, non come una punta.
+
+   La penna tocca la carta subito. La sfumatura parte con il bordo già sul
+   margine sinistro (87%) e non da fuori, e la curva non comincia piano:
+   prima, i primi 150ms erano la sfumatura che attraversava il vuoto, e la
+   firma sembrava rispondere in ritardo. Finisce al 10%, quando il nero
+   pieno ha già coperto tutta la riga.
 
    Ogni copia è tagliata sulla sua riga: la firma si separa al 44,3%
    dell'altezza, dove fra «Benedetta» e «Zibetti» non c'è inchiostro.
    «Zibetti» parte prima che «Benedetta» finisca, come la mano che scende
-   già alla riga dopo.
+   già alla riga dopo: fra le due righe la penna non si ferma mai.
 
    Finito «Zibetti», la penna esce dalla «i» e disegna una stella
    (`.firma-tratti`, più sotto), e solo dopo l'inchiostro si asciuga: le
-   copie sfumano e resta il nero della scansione. In tutto tre secondi, che non fanno
+   copie sfumano e resta il nero della scansione. In tutto meno di tre secondi, che non fanno
    aspettare nessuno perché il logotipo resta leggibile e cliccabile per
    tutto il tempo.
 
@@ -542,16 +550,16 @@ code {
   background-color: var(--firma-inchiostro);
   -webkit-mask-image:
     url("/benedetta-zibetti-wordmark.png"),
-    linear-gradient(90deg, #000 45%, transparent 55%);
+    linear-gradient(90deg, #000 47%, transparent 53%);
   mask-image:
     url("/benedetta-zibetti-wordmark.png"),
-    linear-gradient(90deg, #000 45%, transparent 55%);
+    linear-gradient(90deg, #000 47%, transparent 53%);
   -webkit-mask-size: 100% 100%, 250% 100%;
   mask-size: 100% 100%, 250% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: 0 0, 100% 0;
-  mask-position: 0 0, 100% 0;
+  -webkit-mask-position: 0 0, 87% 0;
+  mask-position: 0 0, 87% 0;
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
@@ -566,14 +574,14 @@ code {
 
 .firma[data-ripassa] .firma-ripasso--sopra {
   animation:
-    firma-scrivi 0.62s cubic-bezier(0.45, 0.05, 0.4, 1) both,
-    firma-asciuga 0.75s var(--ease-out-soft) 2.2s forwards;
+    firma-scrivi 0.55s cubic-bezier(0.3, 0.2, 0.45, 1) both,
+    firma-asciuga 0.7s var(--ease-out-soft) 2s forwards;
 }
 
 .firma[data-ripassa] .firma-ripasso--sotto {
   animation:
-    firma-scrivi 0.56s cubic-bezier(0.45, 0.05, 0.4, 1) 0.5s both,
-    firma-asciuga 0.75s var(--ease-out-soft) 2.2s forwards;
+    firma-scrivi 0.53s cubic-bezier(0.3, 0.2, 0.45, 1) 0.42s both,
+    firma-asciuga 0.7s var(--ease-out-soft) 2s forwards;
 }
 
 /*
@@ -594,13 +602,15 @@ code {
   nella scansione non c'è, e il logotipo torna com'era.
 
   Il tempo, in secondi dall'entrata del mouse:
-    0      «Benedetta»
-    0,5    «Zibetti»
-    1      lo svolazzo (0,16)
-    1,12   il contorno (0,42)
-    1,32   il pastello (0,5)
-    1,8    si accende (0,6), i luccichii (0,55)
-    2,2    si asciuga tutto insieme (0,75): finito a 2,95.
+    0      «Benedetta» (0,55)
+    0,42   «Zibetti» (0,53): l'inchiostro arriva in fondo alla «i» verso
+           0,8, perché la sfumatura finisce oltre il bordo del logotipo
+    0,82   lo svolazzo (0,16), appena la «i» è scritta
+    0,93   il contorno (0,42)
+    1,13   il pastello (0,5)
+    1,61   si accende (0,6), i luccichii (0,55)
+    2      si asciuga tutto insieme (0,7): finito a 2,7.
+  Se cambia la fine, cambia anche `DURATA` in FirmaLogo.tsx.
 
   Tutto è assoluto sopra il logotipo, quindi l'header non si sposta di un
   pixel; la stella e i luccichii sporgono a destra, dove non c'è niente.
@@ -681,41 +691,41 @@ code {
 
 .firma[data-ripassa] .firma-tratti {
   animation:
-    firma-tratti-appare 0.01s linear 1s both,
-    firma-tratti-asciuga 0.75s var(--ease-out-soft) 2.2s forwards;
+    firma-tratti-appare 0.01s linear 0.82s both,
+    firma-tratti-asciuga 0.7s var(--ease-out-soft) 2s forwards;
 }
 
 .firma[data-ripassa] .firma-svolazzo {
-  animation: firma-traccia 0.16s cubic-bezier(0.5, 0, 0.85, 0.55) 1s both;
+  animation: firma-traccia 0.16s cubic-bezier(0.5, 0, 0.85, 0.55) 0.82s both;
 }
 
 .firma[data-ripassa] .firma-stella-contorno {
-  animation: firma-traccia 0.42s cubic-bezier(0.45, 0.05, 0.4, 1) 1.12s both;
+  animation: firma-traccia 0.42s cubic-bezier(0.45, 0.05, 0.4, 1) 0.93s both;
 }
 
 .firma[data-ripassa] .firma-stella-gesto {
-  animation: firma-traccia 0.5s cubic-bezier(0.45, 0.05, 0.4, 1) 1.32s both;
+  animation: firma-traccia 0.5s cubic-bezier(0.45, 0.05, 0.4, 1) 1.13s both;
 }
 
 .firma[data-ripassa] .firma-stella {
-  animation: firma-stella-accende 0.6s linear 1.8s both;
+  animation: firma-stella-accende 0.6s linear 1.61s both;
 }
 
 /* Quattro trattini, ma non tutti insieme: la mano non è una macchina. */
 .firma[data-ripassa] .firma-stella-luccichio {
-  animation: firma-luccica 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) 1.82s forwards;
+  animation: firma-luccica 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) 1.63s forwards;
 }
 
 .firma[data-ripassa] .firma-stella-luccichio:nth-of-type(2) {
-  animation-delay: 1.88s;
+  animation-delay: 1.69s;
 }
 
 .firma[data-ripassa] .firma-stella-luccichio:nth-of-type(3) {
-  animation-delay: 1.85s;
+  animation-delay: 1.66s;
 }
 
 .firma[data-ripassa] .firma-stella-luccichio:nth-of-type(4) {
-  animation-delay: 1.91s;
+  animation-delay: 1.72s;
 }
 
 @keyframes firma-traccia {
@@ -781,26 +791,26 @@ code {
 @keyframes firma-scrivi {
   from {
     opacity: 1;
-    -webkit-mask-position: 0 0, 100% 0;
-    mask-position: 0 0, 100% 0;
+    -webkit-mask-position: 0 0, 87% 0;
+    mask-position: 0 0, 87% 0;
   }
   to {
     opacity: 1;
-    -webkit-mask-position: 0 0, 0% 0;
-    mask-position: 0 0, 0% 0;
+    -webkit-mask-position: 0 0, 10% 0;
+    mask-position: 0 0, 10% 0;
   }
 }
 
 @keyframes firma-asciuga {
   from {
     opacity: 1;
-    -webkit-mask-position: 0 0, 0% 0;
-    mask-position: 0 0, 0% 0;
+    -webkit-mask-position: 0 0, 10% 0;
+    mask-position: 0 0, 10% 0;
   }
   to {
     opacity: 0;
-    -webkit-mask-position: 0 0, 0% 0;
-    mask-position: 0 0, 0% 0;
+    -webkit-mask-position: 0 0, 10% 0;
+    mask-position: 0 0, 10% 0;
   }
 }
 

@@ -2,7 +2,7 @@
 
 import Image from "@/components/Immagine";
 import Link from "next/link";
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { site } from "@/data/site";
 
 /*
@@ -63,22 +63,76 @@ const SVOLAZZO = "M539 323C556 324 572 309 583.5 281";
  * maschera, una sfumatura che scorre, scopre l'inchiostro come avanza una
  * penna. Le due righe sono due copie, ognuna tagliata sulla sua riga.
  *
- * **Una volta finito, finisce.** Il ripasso parte all'entrata del mouse e va
- * fino in fondo anche se il mouse esce: una firma interrotta a metà sembra un
- * errore. Finché non ha finito, ripassarci sopra non lo fa ripartire. Con la
- * tastiera parte con il fuoco visibile, come al passaggio del mouse.
+ * **Una volta cominciato, finisce.** Il ripasso parte all'entrata del mouse
+ * e va fino in fondo anche se il mouse esce: una firma interrotta a metà
+ * sembra un errore. Ma chi ci torna sopra mentre la penna scrive non viene
+ * ignorato: la richiesta resta in attesa e, appena l'inchiostro si è
+ * asciugato, se il mouse è ancora lì la firma si ripassa di nuovo, da capo.
+ * Prima un secondo passaggio entro i tre secondi non faceva niente, e il
+ * logotipo sembrava rotto (cliente, 2026-12-17). Chi invece resta fermo
+ * sopra dall'inizio la vede una volta sola: non è un'animazione in loop.
+ *
+ * La fine la dice `animationend`; un orologio di riserva (`DURATA`) la dice
+ * comunque se l'evento si perde —una scheda in secondo piano, un browser
+ * che non lo manda—, perché il logotipo non resti bloccato a metà.
+ *
+ * Con la tastiera parte con il fuoco visibile, come al passaggio del mouse.
  */
+
+/** La fine del ripasso in ms (vedi il tempo in globals.css), con un margine. */
+const DURATA = 2700 + 400;
+
 export default function FirmaLogo() {
   const [ripassa, setRipassa] = useState(false);
+  /*
+    Il giro in corso. Ogni giro rimonta gli strati che si muovono —è così che
+    l'animazione riparte da capo— e li marca: la fine di un giro vecchio,
+    che arriva quando il nuovo è già partito, non ferma quello nuovo.
+  */
+  const [giro, setGiro] = useState(0);
+  const giroInCorso = useRef<number | null>(null);
+  const ancora = useRef(false);
+  const link = useRef<HTMLAnchorElement>(null);
+  const riserva = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const avvia = () => setRipassa(true);
+  useEffect(() => () => clearTimeout(riserva.current), []);
+
+  const parti = () => {
+    const nuovo = (giroInCorso.current ?? giro) + 1;
+    giroInCorso.current = nuovo;
+    ancora.current = false;
+    setGiro(nuovo);
+    setRipassa(true);
+    clearTimeout(riserva.current);
+    riserva.current = setTimeout(() => finito(nuovo), DURATA);
+  };
+
+  const avvia = () => {
+    if (giroInCorso.current !== null) ancora.current = true;
+    else parti();
+  };
+
+  function finito(quale: number) {
+    if (giroInCorso.current !== quale) return;
+    clearTimeout(riserva.current);
+    giroInCorso.current = null;
+    const sopra = link.current?.matches(":hover, :focus-visible") ?? false;
+    if (ancora.current && sopra) parti();
+    else {
+      ancora.current = false;
+      setRipassa(false);
+    }
+  }
 
   const fine = (e: SyntheticEvent<HTMLAnchorElement, AnimationEvent>) => {
-    if (e.nativeEvent.animationName === "firma-asciuga") setRipassa(false);
+    if (e.nativeEvent.animationName !== "firma-asciuga") return;
+    const quale = Number((e.target as HTMLElement).dataset.giro);
+    if (Number.isInteger(quale)) finito(quale);
   };
 
   return (
     <Link
+      ref={link}
       href="/"
       aria-label={`${site.signature} — archivio`}
       data-ripassa={ripassa || undefined}
@@ -106,8 +160,8 @@ export default function FirmaLogo() {
         sizes="(min-width: 768px) 136px, 100px"
         className="h-auto w-[100px] md:w-[136px]"
       />
-      <span aria-hidden="true" className="firma-ripasso firma-ripasso--sopra" />
-      <span aria-hidden="true" className="firma-ripasso firma-ripasso--sotto" />
+      <span key={`sopra-${giro}`} data-giro={giro} aria-hidden="true" className="firma-ripasso firma-ripasso--sopra" />
+      <span key={`sotto-${giro}`} data-giro={giro} aria-hidden="true" className="firma-ripasso firma-ripasso--sotto" />
       {/*
         Quello che la penna fa dopo la firma, in un solo gesto: lo svolazzo
         dalla «i», il contorno della stella, il pastello dentro, e i
@@ -117,7 +171,7 @@ export default function FirmaLogo() {
         a destra di «Zibetti», all'altezza della «i», e girato di 6°.
         Gli id sono fissi perché la firma c'è una volta sola, nell'header.
       */}
-      <svg aria-hidden="true" viewBox="0 0 602 375" className="firma-tratti">
+      <svg key={`tratti-${giro}`} aria-hidden="true" viewBox="0 0 602 375" className="firma-tratti">
         <defs>
           <clipPath id="firma-stella-forma">
             <path d={STELLA_FORMA} />
