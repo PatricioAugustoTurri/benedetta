@@ -105,6 +105,8 @@ const RECENSIONI = [
   `ALTER TABLE testimonianze ADD COLUMN IF NOT EXISTS in_evidenza boolean NOT NULL DEFAULT false`,
   `CREATE UNIQUE INDEX IF NOT EXISTS recensioni_una_in_evidenza ON recensioni ((true)) WHERE in_evidenza`,
   `CREATE UNIQUE INDEX IF NOT EXISTS testimonianze_una_in_evidenza ON testimonianze ((true)) WHERE in_evidenza`,
+  // 027: il Calendario 2027 è esaurito. Vedi db/migrations/027-calendario-esaurito.sql.
+  `UPDATE prodotti SET scorte = 0 WHERE categoria = 'calendario-2027' AND scorte IS NULL`,
 ];
 
 /**
